@@ -1,9 +1,9 @@
 using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Dighouse.Linux.Controls;
 
-namespace Dighouse.Linux;
+
+namespace Dighouse;
 
 /// The spike's window: the projects in Dighouse's folder, read through Dighouse.Core, and the 3D page in a web view.
 public sealed class MainWindow : Window

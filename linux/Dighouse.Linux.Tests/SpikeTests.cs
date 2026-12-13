@@ -37,15 +37,15 @@ public class SpikeTests
     public void AMissingWebKitIsSaidNotCrashedOn()
     {
         using var home = new TestHome();
-        var before = Controls.WebPage.WebKitPresent;
-        Controls.WebPage.WebKitPresent = () => false;   // as on a system without libwebkit2gtk-4.1
+        var before = WebPage.WebKitPresent;
+        WebPage.WebKitPresent = () => false;   // as on a system without libwebkit2gtk-4.1
         try
         {
-            var page = new Controls.WebPage("relief3d.html");
+            var page = new WebPage("relief3d.html");
             new Window { Content = page }.Show();
             Assert.Equal("The map and 3D views need WebKitGTK, which did not start.", page.Problem);
         }
-        finally { Controls.WebPage.WebKitPresent = before; }
+        finally { WebPage.WebKitPresent = before; }
     }
 
     [AvaloniaFact]
@@ -53,7 +53,7 @@ public class SpikeTests
     {
         using var home = new TestHome();
         home.Set("DIGHOUSE_NO_WEBVIEW", "1");
-        var page = new Controls.WebPage("relief3d.html");
+        var page = new WebPage("relief3d.html");
         var window = new Window { Content = page };
         window.Show();
         Assert.Equal("The map and 3D views need WebKitGTK, which did not start.", page.Problem);

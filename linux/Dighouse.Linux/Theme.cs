@@ -171,3 +171,41 @@ public static class Theme
     public static SolidColorBrush White(double opacity = 1) => Brush("#FFFFFF", opacity);
     public static readonly SolidColorBrush Clear = new(Colors.Transparent);
 }
+
+/// Theme, as a view names it. Inside an Avalonia control "Theme" is the control's own style theme, so View hides that
+/// with this, which forwards to the app's Theme: a screen's code then reads as on Windows.
+public readonly struct ThemeNames
+{
+    public double Scale => Theme.Scale;
+    public Look Look { get => Theme.Look; set => Theme.Look = value; }
+    public SolidColorBrush Bg => Theme.Bg;
+    public SolidColorBrush Side => Theme.Side;
+    public SolidColorBrush Raised => Theme.Raised;
+    public SolidColorBrush Pop => Theme.Pop;
+    public SolidColorBrush Hover => Theme.Hover;
+    public SolidColorBrush Line => Theme.Line;
+    public SolidColorBrush Text => Theme.Text;
+    public SolidColorBrush Dim => Theme.Dim;
+    public SolidColorBrush Faint => Theme.Faint;
+    public SolidColorBrush Accent => Theme.Accent;
+    public SolidColorBrush AccentDeep => Theme.AccentDeep;
+    public SolidColorBrush Tan => Theme.Tan;
+    public SolidColorBrush Green => Theme.Green;
+    public SolidColorBrush Amber => Theme.Amber;
+    public SolidColorBrush Water => Theme.Water;
+    public SolidColorBrush Violet => Theme.Violet;
+    public SolidColorBrush Rose => Theme.Rose;
+    public SolidColorBrush Clay => Theme.Clay;
+    public SolidColorBrush Sky => Theme.Sky;
+    public SolidColorBrush Primary => Theme.Primary;
+    public LinearGradientBrush Surface(bool hover) => Theme.Surface(hover);
+    public void SetScale(string id) => Theme.SetScale(id);
+    public Color Named(string name) => Theme.Named(name);
+    public Color ColourIn(Look other, string name) => Theme.ColourIn(other, name);
+    public SolidColorBrush Brush(string name, double opacity = 1) => Theme.Brush(name, opacity);
+    public SolidColorBrush Ink(double opacity = 1) => Theme.Ink(opacity);
+    public SolidColorBrush Black(double opacity = 1) => Theme.Black(opacity);
+    public SolidColorBrush White(double opacity = 1) => Theme.White(opacity);
+    public SolidColorBrush Clear => Theme.Clear;
+    public event Action? ScaleChanged { add => Theme.ScaleChanged += value; remove => Theme.ScaleChanged -= value; }
+}

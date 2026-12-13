@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Dighouse.Linux;
+namespace Dighouse;
 
 /// Where the app starts.
 public static class Program

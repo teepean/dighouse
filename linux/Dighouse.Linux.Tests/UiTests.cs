@@ -1,0 +1,102 @@
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+
+namespace Dighouse.Linux.Tests;
+
+public class UiTests
+{
+    sealed class Stub : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public void Say(string name) => PropertyChanged?.Invoke(this, new(name));
+    }
+
+    sealed class Counting(Stub source) : View
+    {
+        public int Builds;
+        protected override Control Build()
+        {
+            Builds++;
+            Watch(source, "X");
+            return Ui.Text("built " + Builds);
+        }
+    }
+
+    [AvaloniaFact]
+    public void HPutsFilledChildrenInStarColumns()
+    {
+        var grid = Ui.H(8, Ui.Text("a"), Ui.Text("b").Fill(), Ui.Spacer(20));
+        Assert.Equal(8, grid.ColumnSpacing);
+        Assert.Equal(3, grid.ColumnDefinitions.Count);
+        Assert.False(grid.ColumnDefinitions[0].Width.IsStar);
+        Assert.True(grid.ColumnDefinitions[1].Width.IsStar);
+        Assert.Equal(20, grid.ColumnDefinitions[2].MinWidth);
+        Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, grid.Children[0].VerticalAlignment);
+    }
+
+    [AvaloniaFact]
+    public void TextScalesWithTheTextSize()
+    {
+        try
+        {
+            Theme.SetScale("largest");
+            Assert.Equal(13 * 1.3, Ui.Text("x").FontSize, 6);
+            Assert.Equal(Avalonia.Media.TextWrapping.NoWrap, Ui.Text("x", lines: 1).TextWrapping);
+        }
+        finally { Theme.SetScale("standard"); }
+    }
+
+    [AvaloniaFact]
+    public void AWatchedPropertyRedrawsTheViewOnce()
+    {
+        var stub = new Stub();
+        var view = new Counting(stub);
+        new Window { Content = view }.Show();
+        Dispatcher.UIThread.RunJobs();
+        var first = view.Builds;
+        stub.Say("X");
+        stub.Say("X");
+        stub.Say("Y");   // not watched
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(first + 1, view.Builds);
+    }
+
+    [AvaloniaFact]
+    public void ATextSizeChangeRedrawsLoadedViews()
+    {
+        var view = new Counting(new Stub());
+        new Window { Content = view }.Show();
+        Dispatcher.UIThread.RunJobs();
+        var first = view.Builds;
+        try { Theme.SetScale("large"); } finally { Theme.SetScale("standard"); }
+        Assert.True(view.Builds > first);
+    }
+
+    [AvaloniaFact]
+    public void FitRowDropsOptionalChildrenFirst()
+    {
+        Control Block() => new Border { Width = 100, Height = 20 };
+        var (a, b, c) = (Block(), FitRow.Optional(Block()), Block());
+        var row = new FitRow(8, a, b, c);
+        row.Measure(new Size(230, 40));
+        row.Arrange(new Rect(0, 0, 230, 40));
+        Assert.True(b.Bounds.X < -1000);   // left out: placed far beyond the row
+        Assert.Equal(0, a.Bounds.X);
+        Assert.Equal(108, c.Bounds.X);
+    }
+
+    [AvaloniaFact]
+    public void CardGridLaysOutColumnsByLeastWidth()
+    {
+        var cards = Enumerable.Range(0, 5).Select(_ => (Control)new Border { Height = 50 }).ToArray();
+        var grid = new CardGrid(cards) { Least = 200, Gap = 12 };
+        grid.Measure(new Size(650, double.PositiveInfinity));
+        grid.Arrange(new Rect(0, 0, 650, grid.DesiredSize.Height));
+        Assert.Equal(0, cards[3].Bounds.X);          // three columns: the fourth card starts a row
+        Assert.Equal(62, cards[3].Bounds.Y);         // 50 high, 12 apart
+        Assert.True(Math.Abs((650 - 24) / 3.0 + 12 - cards[1].Bounds.X) <= 1);   // Avalonia rounds layout to whole pixels
+    }
+}

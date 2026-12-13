@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Controls;
 using Avalonia.Threading;
 
-namespace Dighouse.Linux.Controls;
+namespace Dighouse;
 
 /// A page of the app's own, drawn by WebKitGTK through Avalonia's web view: a map or a 3D view, from the files in Web/
 /// beside the app, as the Windows app draws them with WebView2. The pages are the Windows app's, unchanged: they speak
