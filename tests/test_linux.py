@@ -36,3 +36,14 @@ def test_linux_words(monkeypatch):
 def test_font_found_on_this_machine():
     if any(Path(f).exists() for f in system.FONTS):
         assert isinstance(system.font(12), ImageFont.FreeTypeFont)
+
+
+def test_tests_never_make_projects_in_the_persons_folder(tmp_path):
+    """Projects asked for in /tmp go to the projects folder (project.lasting_folder), and on Linux the test folders are in
+    /tmp: so the tests keep a projects folder of their own, and a blind test started here never lands in ~/Dighouse."""
+    from dighouse import answers, project
+    home = project.projects_home().resolve()
+    assert home != (Path.home() / "Dighouse").resolve()
+    started = Path(answers.start(tmp_path, "cahokia")["project"]).resolve()
+    assert home in started.parents
+    assert (Path.home() / "Dighouse").resolve() not in started.parents

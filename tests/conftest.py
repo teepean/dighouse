@@ -25,6 +25,12 @@ def downloads_stay_out_of_the_persons_cache(monkeypatch, tmp_path_factory):
     the tests left a catalog in a Windows user's own folder). A test that needs an empty cache sets its own."""
     if not os.environ.get("DIGHOUSE_CACHE"):
         monkeypatch.setenv("DIGHOUSE_CACHE", str(tmp_path_factory.getbasetemp() / "cache"))
+    # Projects asked for in /tmp go to the projects folder, and on Linux the test folders are in /tmp: the tests keep a
+    # projects folder of their own, so a run never leaves projects in the person's ~/Dighouse.
+    if not os.environ.get("DIGHOUSE_PROJECTS_HOME"):
+        projects = tmp_path_factory.getbasetemp() / "projects"
+        projects.mkdir(exist_ok=True)
+        monkeypatch.setenv("DIGHOUSE_PROJECTS_HOME", str(projects))
 
 BBOX = [-89.5020, 18.4990, -89.4990, 18.5020]  # about 320 m square
 MOUND_HEIGHT = 10.0
