@@ -68,7 +68,7 @@ public sealed class Relief3D : View
             return Ui.V(10, head, Ui.Text("The 3D ground is drawn with the close views. Open the find again in a moment.", 12.5, color: Dighouse.Theme.Faint).Centre().Middle().MinHeight(200))
                 .Margin(20).Size(width: 760);
         Send();
-        slider = StepSlider.Themed(new Slider { Minimum = 0, Maximum = 359, SmallChange = 15, Value = light, Width = 180 });
+        slider = StepSlider.Themed(new Slider { Minimum = 0, Maximum = 359, SmallChange = 15, TickFrequency = 15, IsSnapToTickEnabled = true, Value = light, Width = 180 });
         slider.ValueChanged += (_, e) => { light = e.NewValue; Send(); };
         slider.Named("The direction the light comes from");
         // The 3D view is added last though it sits second: Windows' screen reader stops at a web view and reads none of

@@ -383,6 +383,45 @@ public abstract class View : UserControl
 
     protected abstract Control Build();
 
+    /// Build again and show it. A part may keep a control and place it again in its new layout (Find a chat keeps its
+    /// list), which Avalonia, as WinUI, refuses while the control is still in the old layout, when it is built or when
+    /// it is shown: then the old layout lets go of its children and the part is built once more. A part that returns
+    /// the same root it kept (the 3D view) is left whole.
+    void Show()
+    {
+        var old = Content as Control;
+        try { Content = Build(); }
+        catch (InvalidOperationException e) when (old is not null && e.Message.Contains("already has a visual parent"))
+        {
+            Content = null;
+            Release(old);
+            Content = Build();
+        }
+    }
+
+    /// Take every child out of a layout that is no longer shown, down to the parts that draw themselves (other Views,
+    /// which let go of theirs when they redraw), so anything kept from it can be placed again.
+    static void Release(Control part)
+    {
+        switch (part)
+        {
+            case View: return;
+            case Panel panel:
+                var children = panel.Children.ToList();
+                panel.Children.Clear();
+                foreach (var child in children) Release(child);
+                break;
+            case Decorator decorator when decorator.Child is { } child:
+                decorator.Child = null;
+                Release(child);
+                break;
+            case ContentControl holder when holder.Content is Control inner:
+                holder.Content = null;
+                Release(inner);
+                break;
+        }
+    }
+
     EventHandler<WindowResizedEventArgs>? onWindow;
 
     /// Draw again when the window changes size: for a sheet whose size is worked out from the window's.
@@ -426,10 +465,10 @@ public abstract class View : UserControl
 
     public void Redraw()
     {
-        if (!Perf.On) { Content = Build(); return; }
+        if (!Perf.On) { Show(); return; }
         // Measured: a screen that takes long to build is named in perf.log, so a stall can be traced to it.
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        Content = Build();
+        Show();
         if (clock.ElapsedMilliseconds >= 60) Perf.Log($"built {GetType().Name} in {clock.ElapsedMilliseconds} ms");
     }
 }

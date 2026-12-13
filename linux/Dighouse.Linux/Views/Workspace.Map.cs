@@ -418,7 +418,7 @@ public sealed class MapView : View
         if (Store.ScreenedBefore is not null)
         {
             // A shared project: nothing to draw, and the record is the place to look.
-            return new EmptyPane("dig.mound", "The ground stayed on the other PC",
+            return new EmptyPane("dig.mound", "The ground stayed on the other computer",
                 "A shared project comes without its downloads and locations. The research record says what the ground showed, tile by tile. Get the ground again only if you want to look at it yourself.",
                 new PrimaryButton("Research record", action: () => App.ShowNotes("record")));
         }
@@ -703,7 +703,7 @@ public sealed class MapView : View
         }
         var above = now.Datum is null ? "m (the data does not state its datum)" : $"m above {now.Datum}";
         parts.Add(Ui.Text($"Ground below {now.Height:F2} {above} is shaded, {(int)Math.Round(now.Share * 100)}% of this ground. Drag to follow another height.", 12.5, color: Dighouse.Theme.Dim, wrap: true));
-        var slider = new Slider { Minimum = now.Low, Maximum = now.High, Value = now.Height, SmallChange = 0.01 };
+        var slider = new Slider { Minimum = now.Low, Maximum = now.High, Value = now.Height, SmallChange = 0.01, TickFrequency = 0.01, IsSnapToTickEnabled = true };
         slider.Named("Height to shade below");
         var shown = Ui.Text($"{now.Height:F2} m", 12.5, Ui.Medium);
         slider.ValueChanged += (_, e) => shown.Text = $"{e.NewValue:F2} m";

@@ -299,7 +299,7 @@ public sealed class Composer : View
     {
         var reason = App.Unavailable(c);
         var name = Ui.Text(c.Name, 13, Ui.Medium, reason is null ? Dighouse.Theme.Text : Dighouse.Theme.Faint);
-        name.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+        name.FontFamily = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
         return ListRow(Ui.H(10, name, c.Argument is { } arg ? Ui.Text(arg, 12.5, color: Dighouse.Theme.Faint) : null,
             Ui.Text(c.Summary, 12.5, color: reason is null ? Dighouse.Theme.Dim : Dighouse.Theme.Faint, lines: 1).Fill(),
             reason is null ? null : Ui.Text(reason, 12, color: Dighouse.Theme.Faint, lines: 1)), index, c.Name);

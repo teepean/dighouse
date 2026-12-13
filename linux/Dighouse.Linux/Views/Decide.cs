@@ -234,7 +234,7 @@ public sealed class DecideView : View
     static Control KeyCap(string key)
     {
         var cap = Ui.Text(key, 11, Ui.Bold, Dighouse.Theme.Faint).Centre().Middle();
-        cap.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+        cap.FontFamily = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
         return Ui.Box(cap, null, 4, null, Dighouse.Theme.Line).Size(18, 18);
     }
 

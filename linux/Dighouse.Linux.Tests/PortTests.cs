@@ -62,4 +62,22 @@ public class PortTests
         }
         finally { File.Delete(file); }
     }
+
+    [Fact]
+    public void NoWindowsWordsInWhatPeopleRead()
+    {
+        // A Linux person has neither a PC nor Git for Windows. (Comments and names may keep them.)
+        var said = new Regex("\\$?\"(?:[^\"\\\\\\n]|\\\\.)*\"");
+        foreach (var (name, text) in Files())
+            foreach (Match m in said.Matches(text))
+                Assert.False(Regex.IsMatch(m.Value, @"\b(the other|this|your) PC\b|Git for Windows|PowerShell|File Explorer|Recycle Bin"), $"{name}: {m.Value}");
+    }
+
+    [Fact]
+    public void SlidersSnapToTheirSteps() =>
+        Assert.DoesNotContain(Files(), f => f.text.Contains("SmallChange = 15,") && !f.text.Contains("IsSnapToTickEnabled = true"));
+
+    [Fact]
+    public void CodeIsDrawnInAMonospaceFontOnLinux() =>
+        Assert.DoesNotContain(Files(), f => Regex.IsMatch(f.text, "\"Cascadia Mono, Consolas\""));
 }

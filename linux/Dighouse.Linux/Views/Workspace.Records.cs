@@ -163,7 +163,7 @@ public sealed class RecordsView : View
     Control Record(Candidate c)
     {
         var mono = Ui.Text($"candidates/{c.Id}.md", 11.5, color: Dighouse.Theme.Faint);
-        mono.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+        mono.FontFamily = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
         mono.TextTrimming = TextTrimming.CharacterEllipsis;
         var parts = new List<Control?>
         {

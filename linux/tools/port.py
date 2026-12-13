@@ -26,6 +26,7 @@ using Avalonia.Threading;
 """
 
 RULES = [
+    (r"\"Cascadia Mono, Consolas\"", "\"Cascadia Mono, DejaVu Sans Mono, monospace\""),   # Linux has neither
     (r"Microsoft\.UI\.Xaml\.Media\.Imaging\.BitmapImage\(new Uri\(\"ms-appx:///Assets/AppIcon\.png\"\)\)",
      'Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Dighouse/Assets/AppIcon.png")))'),
     (r"(\w+)\.KeyboardAccelerators\.Add\(new Microsoft\.UI\.Xaml\.Input\.KeyboardAccelerator \{ Key = Windows\.System\.VirtualKey\.Enter \}\);",
@@ -78,7 +79,7 @@ RULES = [
     (r"\.HorizontalOffset\b", ".Offset.X"),
     (r"(\w+)\.StartBringIntoView\([^;]*\);", r"\1.BringIntoView();"),
     (r"\s*IsThumbToolTipEnabled = \w+,", ""),
-    (r"\bStepFrequency = ", "SmallChange = "),
+    (r"\bStepFrequency = ([^,}]+)", r"SmallChange = \1, TickFrequency = \1, IsSnapToTickEnabled = true"),   # steps it snaps to
     (r"\.Visibility = (.+?) \? Visibility\.Collapsed : Visibility\.Visible;", r".IsVisible = !(\1);"),
     (r"Canvas\.SetZIndex\((\w+), (-?\w+)\)", r"\1.ZIndex = \2"),
     (r"\bnew PointCollection\b", "new List<Point>"),
@@ -129,7 +130,8 @@ RULES = [
 
 # Words a person reads: Linux is neither a PC nor PowerShell.
 WORDS = [
-    (r"\b(this|your|the|a) PC\b", r"\1 computer"),
+    (r"\b(this|your|the|a|the other) PC\b", r"\1 computer"),
+    (r"\bGit for Windows\b", "Git"),
     (r"In PowerShell, type", "In a terminal, type"),
     (r"\bPowerShell\b", "a terminal"),
     (r"File Explorer", "the file manager"),

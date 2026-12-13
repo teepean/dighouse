@@ -451,7 +451,7 @@ public sealed class Messages : View
         head.Named(item.Text);
         if (isOpen)
         {
-            var mono = new FontFamily("Cascadia Mono, Consolas");
+            var mono = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
             TextBlock Mono(string text, Brush brush, int lines)
             {
                 var block = Ui.Text(text, 11.5, color: brush, lines: lines);

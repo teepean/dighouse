@@ -198,7 +198,7 @@ public sealed class MoreTools : View
     static TextBlock Mono(string text, double size = 12, Brush? colour = null)
     {
         var block = Ui.Text(text, size, color: colour ?? Dighouse.Theme.Dim, lines: 1);
-        block.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+        block.FontFamily = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
         return block;
     }
 

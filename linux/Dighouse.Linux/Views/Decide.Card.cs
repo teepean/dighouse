@@ -136,7 +136,7 @@ public sealed class FindCard : View
         {
             this.chosen = chosen;
             var digit = Ui.Text($"{number}", 10.5, Ui.Bold, chosen ? Dighouse.Theme.Black(0.55) : Dighouse.Theme.Faint);
-            digit.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+            digit.FontFamily = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
             Content = Ui.H(6, digit, Ui.Text(title, 12, chosen ? Ui.Semibold : Ui.Regular, chosen ? Dighouse.Theme.Black() : Dighouse.Theme.Brush("text", 0.9)));
             Padding = new Thickness(10, 0, 10, 0);
             Height = 26;
@@ -475,7 +475,7 @@ public sealed class Divided : Grid
     /// A slider from 0 to 1, as wide as the pictures.
     public static Slider Slider(double value, Action<double> set, string name, double width)
     {
-        var slider = new Slider { Minimum = 0, Maximum = 1, SmallChange = 0.01, Value = value, Width = width, HorizontalAlignment = HorizontalAlignment.Left };
+        var slider = new Slider { Minimum = 0, Maximum = 1, SmallChange = 0.01, TickFrequency = 0.01, IsSnapToTickEnabled = true, Value = value, Width = width, HorizontalAlignment = HorizontalAlignment.Left };
         slider.ValueChanged += (_, e) => set(e.NewValue);
         return StepSlider.Themed(slider).Named(name);
     }

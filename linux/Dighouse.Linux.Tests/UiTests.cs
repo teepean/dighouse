@@ -99,4 +99,38 @@ public class UiTests
         Assert.Equal(62, cards[3].Bounds.Y);         // 50 high, 12 apart
         Assert.True(Math.Abs((650 - 24) / 3.0 + 12 - cards[1].Bounds.X) <= 1);   // Avalonia rounds layout to whole pixels
     }
+
+    sealed class Keeping : View
+    {
+        // As Find a chat and others: a control made once and placed again in each new layout.
+        readonly StackPanel kept = new();
+        protected override Control Build() => Ui.V(0, Ui.H(4, Ui.Text("head"), kept), Ui.Text("foot"));
+    }
+
+    [AvaloniaFact]
+    public void AViewCanPlaceAKeptControlAgainOnRedraw()
+    {
+        var view = new Keeping();
+        new Window { Content = view }.Show();
+        Dispatcher.UIThread.RunJobs();
+        view.Redraw();
+        view.Redraw();
+    }
+
+    sealed class SameRoot : View
+    {
+        // As the 3D view and Sources: laid out once, the same root returned on every redraw, its children kept.
+        Grid? root;
+        protected override Control Build() => root ??= Ui.V(0, Ui.Text("kept"), Ui.Text("too"));
+    }
+
+    [AvaloniaFact]
+    public void AViewThatKeepsItsRootKeepsItsChildren()
+    {
+        var view = new SameRoot();
+        new Window { Content = view }.Show();
+        Dispatcher.UIThread.RunJobs();
+        view.Redraw();
+        Assert.Equal(2, ((Grid)view.Content!).Children.Count);
+    }
 }

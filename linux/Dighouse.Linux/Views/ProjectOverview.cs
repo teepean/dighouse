@@ -99,9 +99,9 @@ public sealed class ProjectOverview : View
         return
         [
             new("terrain", "dig.mound", "Bare ground", "The laser scans, with the trees taken away.", Store.Terrains.Count > 0 || before is not null,
-                before is not null ? "Done on the other PC" : Store.Terrains.Count == 0 ? "Not yet" : (Store.AreaCount > 1 ? $"{Store.AreaCount} areas, " : "") + $"{s.Tiles} tile{(s.Tiles == 1 ? "" : "s")}"),
+                before is not null ? "Done on the other computer" : Store.Terrains.Count == 0 ? "Not yet" : (Store.AreaCount > 1 ? $"{Store.AreaCount} areas, " : "") + $"{s.Tiles} tile{(s.Tiles == 1 ? "" : "s")}"),
             new("screen", "dig.grid", "A first look", "The agent looks at every tile for shapes people built.", (s.Tiles > 0 && s.Unscreened == 0) || before is not null,
-                before is { } b ? $"{b} tile{(b == 1 ? "" : "s")} on the other PC, {finds}" : s.Tiles == 0 ? "Waiting for the ground" : $"{s.Screened} of {s.Readable} tiles, {finds}"),
+                before is { } b ? $"{b} tile{(b == 1 ? "" : "s")} on the other computer, {finds}" : s.Tiles == 0 ? "Waiting for the ground" : $"{s.Screened} of {s.Readable} tiles, {finds}"),
             new("check", "dig.layers", "Checks", "Is each find in the ground, and is it a road or a building?", all.Count > 0 && t.Checked == all.Count, all.Count == 0 ? none : $"{t.Checked} of {all.Count} checked"),
             new("second", "person.2", "Second opinion", "A different AI model looks at each find on its own.", all.Count > 0 && t.Seconded == all.Count, all.Count == 0 ? none : $"{t.Seconded} of {all.Count}"),
             new("prior", "dig.sieve", "What is published", "Books, papers and site records searched for each find.", all.Count > 0 && t.Sourced == all.Count, all.Count == 0 ? none : $"{t.Sourced} of {all.Count} searched"),
@@ -154,7 +154,7 @@ public sealed class ProjectOverview : View
         if (Store.Terrains.Count == 0 && Store.ScreenedBefore is { } before)
         {
             return new("Pick up where it was left", "This project was shared with you. The agent reads its research record, tells you what was done, and does what is left.",
-                $"{before} tile{(before == 1 ? " was" : "s were")} looked at on the other PC. Nothing needs downloading.", "dig.layers", "Carry on",
+                $"{before} tile{(before == 1 ? " was" : "s were")} looked at on the other computer. Nothing needs downloading.", "dig.layers", "Carry on",
                 () => App.Ask(ToolGuide.CarryOn.Prompt, ToolGuide.CarryOn.Title));
         }
         var suggested = open.Count > 0 && open.All(c => c.Likely is not null);
@@ -308,7 +308,7 @@ public sealed class ProjectOverview : View
         {
             if (i > 0) rows.Add(Pieces.Hairline());
             var name = Ui.Text(doc.name, 12.5, Ui.Medium);
-            name.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+            name.FontFamily = new FontFamily("Cascadia Mono, DejaVu Sans Mono, monospace");
             var what = Ui.Text(doc.what, 12.5, color: Dighouse.Theme.Dim, wrap: true);
             var detail = Ui.Text(doc.detail, 12, color: Dighouse.Theme.Faint);
             // Name, what it holds and its count in a row; in a narrow chat the name sits above the rest.
@@ -453,7 +453,7 @@ public sealed class FolderFoot(string root) : View
         };
         if (WebUrl is { } web) buttons.Add(new PlainButton("Open on GitHub", 12.5, Dighouse.Theme.Accent, () => Dighouse.App.OpenPage(web)));
         parts.Add(new Flow(buttons.ToArray()) { Gap = 8 });
-        if (AppState.Git is null) parts.Add(Ui.Text("Git is not on this computer, so the project has no history. Install Git for Windows to keep one.", 12, color: Dighouse.Theme.Faint, wrap: true));
+        if (AppState.Git is null) parts.Add(Ui.Text("Git is not on this computer, so the project has no history. Install Git to keep one.", 12, color: Dighouse.Theme.Faint, wrap: true));
         if (step is not null) parts.Add(Panel(step));
         return Ui.V(8, parts.ToArray());
     }
