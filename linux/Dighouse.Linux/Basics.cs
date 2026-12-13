@@ -33,8 +33,14 @@ public static class Awake
     {
         try
         {
-            var held = Process.Start(new ProcessStartInfo("systemd-inhibit", args) { UseShellExecute = false });
-            return held is null ? null : () => { try { held.Kill(); } catch (InvalidOperationException) { } held.Dispose(); };
+            // The held program reads a pipe from the app: when the app ends, however it ends, the pipe closes, the
+            // program ends, and the hold goes with it.
+            var held = Process.Start(new ProcessStartInfo("systemd-inhibit", args) { UseShellExecute = false, RedirectStandardInput = true });
+            return held is null ? null : () =>
+            {
+                try { held.StandardInput.Close(); if (!held.WaitForExit(2000)) held.Kill(); } catch (InvalidOperationException) { }
+                held.Dispose();
+            };
         }
         catch (System.ComponentModel.Win32Exception) { return null; }   // no systemd: nothing is held
     };
@@ -47,7 +53,7 @@ public static class Awake
         if (working == Holding) return;
         if (working)
         {
-            release = Hold(["--what=idle:sleep", "--who=Dighouse", "--why=A search or second opinions are running", "sleep", "infinity"]);
+            release = Hold(["--what=idle:sleep", "--who=Dighouse", "--why=A search or second opinions are running", "cat"]);
             Holding = release is not null;
         }
         else

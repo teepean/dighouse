@@ -72,4 +72,12 @@ public class ControlsTests
         Assert.Equal(16 * 1.8, sign.Width, 6);
         Assert.Equal(3, sign.Children.OfType<Polygon>().Single().Points.Count);
     }
+
+    [AvaloniaFact]
+    public void EveryButtonShowsKeyboardFocus()
+    {
+        // Windows sets UseSystemFocusVisuals; here the focus ring is drawn by the button's own adorner.
+        Assert.NotNull(new PrimaryButton("Go").FocusAdorner);
+        Assert.NotNull(new IconButton("gear", "Settings").FocusAdorner);
+    }
 }

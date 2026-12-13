@@ -43,6 +43,13 @@ public abstract class Pressable : Button
         BorderThickness = new Thickness(0);
         MinWidth = 0;
         MinHeight = 0;
+        // Windows draws the system's focus ring (UseSystemFocusVisuals); the plain template has none, so the button
+        // draws its own for keyboard focus: the accent colour, just outside its edge.
+        FocusAdorner = new FuncTemplate<Control>(() => new Border
+        {
+            BorderBrush = Dighouse.Theme.Accent, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(9), Margin = new Thickness(-2),
+            IsHitTestVisible = false,
+        });
         PropertyChanged += (_, e) => { if (e.Property == IsEffectivelyEnabledProperty) Show(); };
         Loaded += (_, _) => Show();
     }

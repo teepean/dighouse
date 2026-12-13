@@ -108,4 +108,43 @@ public class AppTests
         }
         finally { Awake.Hold = before; }
     }
+
+    [Fact]
+    public void TheSleepHoldEndsWithTheApp()
+    {
+        // systemd-inhibit holds the lock while its program runs: "cat" reading the app's pipe ends when the app does,
+        // even when it is killed, where "sleep infinity" would hold sleep off until the computer restarts.
+        var started = new List<string[]>();
+        var before = Awake.Hold;
+        Awake.Hold = args => { started.Add(args); return () => { }; };
+        try
+        {
+            Awake.Set(true);
+            Assert.Equal("cat", started.Single()[^1]);
+            Assert.DoesNotContain("infinity", started.Single());
+        }
+        finally { Awake.Set(false); Awake.Hold = before; }
+    }
+
+    [Fact]
+    public void ShowingAFileFallsBackToItsFolder()
+    {
+        var opened = new List<string>();
+        var (ask, open) = (App.AskFileManager, App.OpenFolder);
+        App.OpenFolder = folder => opened.Add(folder);
+        try
+        {
+            App.AskFileManager = _ => 1;   // no file manager answered
+            App.RevealFileNow("/home/someone/Dighouse/hill/candidates/C-001.md");
+            Assert.Equal(["/home/someone/Dighouse/hill/candidates"], opened);
+            opened.Clear();
+            string[]? asked = null;
+            App.AskFileManager = args => { asked = args; return 0; };
+            App.RevealFileNow("relative/C-002.md");   // a relative path is made whole, not a crash
+            Assert.Empty(opened);
+            Assert.Contains("--print-reply", asked!);
+            Assert.Contains(asked!, a => a.StartsWith("array:string:file:///"));
+        }
+        finally { (App.AskFileManager, App.OpenFolder) = (ask, open); }
+    }
 }

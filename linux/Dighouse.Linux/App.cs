@@ -206,19 +206,37 @@ public sealed class App : Application
     public static void Reveal(string folder) => Start("xdg-open", folder);
 
     /// Show a file in the file manager, selected in its folder: the freedesktop file-manager service where there is one
-    /// (Dolphin, Files, Nemo answer it), else its folder.
+    /// (Dolphin, Files, Nemo answer it), else its folder. Asked off the window's thread, since a file manager can be slow
+    /// to answer.
     public static void RevealFile(string file)
     {
         if (Environment.GetEnvironmentVariable("DIGHOUSE_ENGINE") is not null) return;   // a check with the stand-in engine opens no windows
+        _ = Task.Run(() => RevealFileNow(file));
+    }
+
+    /// Asks the file-manager service over D-Bus and gives its exit code (0: it answered). Tests stand in for it.
+    public static Func<string[], int> AskFileManager = args =>
+    {
         try
         {
-            using var asked = Process.Start(new ProcessStartInfo("dbus-send",
-                ["--session", "--dest=org.freedesktop.FileManager1", "--type=method_call", "/org/freedesktop/FileManager1",
-                 "org.freedesktop.FileManager1.ShowItems", $"array:string:{new Uri(file).AbsoluteUri}", "string:"]) { UseShellExecute = false });
-            if (asked is not null && asked.WaitForExit(2000) && asked.ExitCode == 0) return;
+            using var asked = Process.Start(new ProcessStartInfo("dbus-send", args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true });
+            if (asked is null) return -1;
+            if (!asked.WaitForExit(5000)) { try { asked.Kill(); } catch (InvalidOperationException) { } return -1; }
+            return asked.ExitCode;
         }
-        catch (System.ComponentModel.Win32Exception) { }
-        Reveal(Path.GetDirectoryName(file) ?? file);
+        catch (System.ComponentModel.Win32Exception) { return -1; }
+    };
+
+    /// Opens a folder in the file manager. Tests stand in for it.
+    public static Action<string> OpenFolder = Reveal;
+
+    internal static void RevealFileNow(string file)
+    {
+        var whole = Path.GetFullPath(file);
+        // --print-reply: without it dbus-send says it succeeded when no file manager answered.
+        var answered = AskFileManager(["--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                                       "org.freedesktop.FileManager1.ShowItems", $"array:string:{new Uri(whole).AbsoluteUri}", "string:"]) == 0;
+        if (!answered) OpenFolder(Path.GetDirectoryName(whole) ?? whole);
     }
 
     /// Choose a Dighouse project folder (one that contains PROJECT.md) and open it.
