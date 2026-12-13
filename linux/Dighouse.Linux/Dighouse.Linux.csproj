@@ -18,6 +18,12 @@
     <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
   </ItemGroup>
 
+  <!-- One copy for both apps: the icon table (written by windows/scripts/make_icons.py) and its two fonts. -->
+  <ItemGroup>
+    <Compile Include="..\..\windows\Dighouse.App\Controls\Icons.Data.cs" Link="Controls\Icons.Data.cs" />
+    <AvaloniaResource Include="..\..\windows\Dighouse.App\Assets\DighouseIcons-*.ttf" Link="Assets\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\windows\Dighouse.Core\Dighouse.Core.csproj" />
   </ItemGroup>

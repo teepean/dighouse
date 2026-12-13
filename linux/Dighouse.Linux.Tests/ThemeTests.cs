@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 
 namespace Dighouse.Linux.Tests;
@@ -22,7 +23,7 @@ public class ThemeTests
         return out_;
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void EveryLookHasEveryColourOfTheWindowsFile()
     {
         var file = FromTheFile();
@@ -35,7 +36,7 @@ public class ThemeTests
         Assert.Equal(Color.Parse("#261E17"), Theme.ColourIn(Look.Earth, "bg"));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ALookChangeRecolorsLiveBrushes()
     {
         var before = Theme.Look;
@@ -50,14 +51,14 @@ public class ThemeTests
         finally { Theme.Look = before; }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void FindReadsOpacity()
     {
         Assert.Equal((byte)Math.Round(255 * 0.07), Theme.Ink(0.07).Color.A);
         Assert.Equal(Color.FromArgb(76, 0, 0, 0), Theme.Black(0.3).Color);   // 76.5 rounds to even, as on Windows
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void TextSizesAreTheWindowsOnes()
     {
         Assert.Equal(["small", "standard", "large", "larger", "largest"], TextSize.All.Select(s => s.id));
