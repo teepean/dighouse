@@ -75,7 +75,8 @@ fix("Workspace.Sources.cs", """            try { text = Json.Parse(await web.Exe
             catch (Exception e) when (e is InvalidOperationException or System.Text.Json.JsonException) { }""")
 fix("Workspace.Sources.cs", "                web = new WebView2();",
     """                if (!WebPage.WebKitPresent()) { handProblem = "Pages open here with WebKitGTK, which did not start. Open it in your browser instead."; App.BrowserUrl = null; return root; }
-                web = new NativeWebView();""")
+                web = new NativeWebView();
+                web.EnvironmentRequested += (_, e) => WebPage.Offscreen(e);   // drawn under Back to the list, not over it""")
 fix("Workspace.Sources.cs", "            (browser.Visibility, list.Visibility) = (Visibility.Visible, Visibility.Collapsed);", "            (browser.IsVisible, list.IsVisible) = (true, false);")
 fix("Workspace.Sources.cs", "        (browser.Visibility, list.Visibility) = (Visibility.Collapsed, Visibility.Visible);", "        (browser.IsVisible, list.IsVisible) = (false, true);")
 
@@ -106,10 +107,18 @@ refix("DataView.cs", r"Dispatcher\.UIThread\.Post\(Microsoft\.UI\.Dispatching\.D
       r"Dispatcher.UIThread.Post(() =>\1        }, DispatcherPriority.Background);")
 
 # Decide: the keys reach it from anywhere in the window, on their way in; its card's own Key method hides the enum.
+# Decide takes the window's keys while it is in the window, and lets them go from that same window when it leaves:
+# by the time Avalonia's Unloaded comes, the control no longer knows its window.
 fix("Decide.cs", "        Loaded += (_, _) => { if (XamlRoot?.Content is Control root) root.Preview(Keys); };",
-    "        Loaded += (_, _) => TopLevel.GetTopLevel(this)?.AddHandler(KeyDownEvent, Keys, Avalonia.Interactivity.RoutingStrategies.Tunnel);")
-fix("Decide.cs", "        Unloaded += (_, _) => { if (XamlRoot?.Content is Control root) root.PreviewKeyDown -= Keys; };",
-    "        Unloaded += (_, _) => TopLevel.GetTopLevel(this)?.RemoveHandler(KeyDownEvent, Keys);")
+    """        TopLevel? keysFrom = null;
+        AttachedToVisualTree += (_, _) =>
+        {
+            keysFrom = TopLevel.GetTopLevel(this);
+            keysFrom?.AddHandler(KeyDownEvent, Keys, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        };
+        DetachedFromVisualTree += (_, _) => { keysFrom?.RemoveHandler(KeyDownEvent, Keys); keysFrom = null; };""")
+fix("Decide.cs", "        Unloaded += (_, _) => { if (XamlRoot?.Content is Control root) root.PreviewKeyDown -= Keys; };\n", "")
+fix("Decide.cs", "void Keys(object? sender, KeyEventArgs e)\n    {", "void Keys(object? sender, KeyEventArgs e)\n    {\n        if (VisualRoot is null) return;   // closed: the keys are the window's")
 fix("Decide.Card.cs", "(int)Key.D1", "(int)Avalonia.Input.Key.D1")
 fix("Decide.Card.cs", "if (key == Key.D)", "if (key == Avalonia.Input.Key.D)")
 

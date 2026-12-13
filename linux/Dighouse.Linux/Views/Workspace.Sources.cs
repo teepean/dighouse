@@ -115,6 +115,7 @@ public sealed class SourcesView : View
             {
                 if (!WebPage.WebKitPresent()) { handProblem = "Pages open here with WebKitGTK, which did not start. Open it in your browser instead."; App.BrowserUrl = null; return root; }
                 web = new NativeWebView();
+                web.EnvironmentRequested += (_, e) => WebPage.Offscreen(e);   // drawn under Back to the list, not over it
                 // Back to the list comes before the page in the order Narrator reads, which stops at a web view.
                 browser.Children.Add(back);
                 browser.Children.Add(web);

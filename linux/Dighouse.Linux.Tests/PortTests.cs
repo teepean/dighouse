@@ -1,0 +1,65 @@
+using System.Text.RegularExpressions;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+
+namespace Dighouse.Linux.Tests;
+
+/// What the translation of the Windows screens must keep (linux/tools/port.py, fixes.py), checked over the Linux files.
+public class PortTests
+{
+    static readonly string Views = Path.Combine(Repo.Root, "linux", "Dighouse.Linux", "Views");
+    static IEnumerable<(string name, string text)> Files() =>
+        Directory.EnumerateFiles(Views, "*.cs").Select(f => (Path.GetFileName(f), File.ReadAllText(f)));
+
+    [Fact]
+    public void EveryTransformTurnsAboutTheTopLeft()
+    {
+        // WinUI scales and turns about a control's top left; Avalonia about its centre unless told.
+        foreach (var (name, text) in Files())
+        {
+            var transforms = Regex.Matches(text, @"\bRenderTransform = ").Count;
+            var origins = Regex.Matches(text, @"RenderTransformOrigin = RelativePoint\.TopLeft").Count;
+            Assert.True(transforms == origins, $"{name}: {transforms} transforms, {origins} at the top left");
+        }
+    }
+
+    [Fact]
+    public void TextTheWindowsAppLetsPeopleSelectStaysSelectable()
+    {
+        var windows = Directory.EnumerateFiles(Path.Combine(Repo.Root, "windows", "Dighouse.App", "Views"), "*.cs")
+            .Sum(f => Regex.Matches(File.ReadAllText(f), @"\.IsTextSelectionEnabled = true;").Count);
+        var linux = Files().Sum(f => Regex.Matches(f.text, @"Ui\.Selectable\(").Count);
+        Assert.Equal(windows, linux);
+    }
+
+    [Fact]
+    public void TheSourcesPageDrawsOffscreen() =>
+        Assert.Contains("WebPage.Offscreen", File.ReadAllText(Path.Combine(Views, "Workspace.Sources.cs")));
+
+    [AvaloniaFact]
+    public void SelectableKeepsTheLook()
+    {
+        var plain = Ui.Text("A citation to copy", 12.5, Ui.Semibold, Dighouse.Theme.Dim, wrap: true);
+        plain.LineHeight = 20;
+        var chosen = Ui.Selectable(plain);
+        Assert.IsType<SelectableTextBlock>(chosen);
+        Assert.Equal((plain.Text, plain.FontSize, plain.FontWeight, plain.Foreground, plain.TextWrapping, plain.LineHeight),
+                     (chosen.Text, chosen.FontSize, chosen.FontWeight, chosen.Foreground, chosen.TextWrapping, chosen.LineHeight));
+    }
+
+    [AvaloniaFact]
+    public void APictureIsReadOnceUntilItsFileChanges()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"dighouse-picture-{Guid.NewGuid():N}.png");
+        File.Copy(Path.Combine(Repo.Root, "app", "Resources", "AppIcon-1024.png"), file);
+        try
+        {
+            var first = Images.Load(file);
+            Assert.NotNull(first);
+            Assert.Same(first, Images.Load(file));                    // a redraw reuses it
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(1));
+            Assert.NotSame(first, Images.Load(file));                 // drawn again: read again
+        }
+        finally { File.Delete(file); }
+    }
+}

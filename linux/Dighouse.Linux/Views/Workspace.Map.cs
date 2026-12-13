@@ -327,7 +327,7 @@ public sealed class MapView : View
         pan = Clamped(pan);
 
         var root = Store.Current?.Path ?? "";
-        var tiles = new Canvas { RenderTransform = move, IsHitTestVisible = false };
+        var tiles = new Canvas { RenderTransform = move, RenderTransformOrigin = RelativePoint.TopLeft, IsHitTestVisible = false };
         outlines.Clear();
         foreach (var spot in spots)
         {
@@ -366,7 +366,7 @@ public sealed class MapView : View
         foreach (var point in Store.Points)
         {
             if (spots.FirstOrDefault(s => s.Tile.Id == point.Tile) is not { } spot) continue;
-            var diamond = new Border { Width = 8, Height = 8, Background = Dighouse.Theme.Text, BorderBrush = Dighouse.Theme.Black(0.6), BorderThickness = new Thickness(1), RenderTransform = new RotateTransform { Angle = 45, CenterX = 4, CenterY = 4 } };
+            var diamond = new Border { Width = 8, Height = 8, Background = Dighouse.Theme.Text, BorderBrush = Dighouse.Theme.Black(0.6), BorderThickness = new Thickness(1), RenderTransform = new RotateTransform { Angle = 45, CenterX = 4, CenterY = 4 }, RenderTransformOrigin = RelativePoint.TopLeft };
             var mark = Ui.H(5, diamond, Ui.Box(Ui.Text(point.Name, 11, Ui.Medium), Dighouse.Theme.Brush("bg", 0.85), 4, new Thickness(4, 1, 4, 1)));
             mark.IsHitTestVisible = false;
             Put(mark.Named($"Your point {point.Name}"), spot.X + point.X * spot.W, spot.Y + point.Y * spot.H, -4, -8);
@@ -647,6 +647,7 @@ public sealed class MapView : View
                 parts.Add(pick.Named("Heights"));
             }
             var words = Ui.Text(cut.Text, 12.5, color: Dighouse.Theme.Dim, wrap: true);
+            words = Ui.Selectable(words);
             parts.Add(words);
             // The picture and its table of distances and heights, to open in a spreadsheet or share. Neither holds a coordinate.
             if (cut.Image.Length > 0) parts.Add(new SecondaryButton("Show the picture and table", action: () => Dighouse.App.RevealFile(cut.Image)).Left());

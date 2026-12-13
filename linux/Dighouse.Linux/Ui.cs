@@ -161,6 +161,16 @@ public static class Ui
         return e;
     }
 
+    /// The same words, made selectable, as WinUI's IsTextSelectionEnabled: a copy with the same look. Avalonia's text
+    /// is selectable only as its own kind of TextBlock, which is still a TextBlock.
+    public static SelectableTextBlock Selectable(TextBlock plain) => new()
+    {
+        Text = plain.Text, FontSize = plain.FontSize, FontWeight = plain.FontWeight, FontStyle = plain.FontStyle, FontFamily = plain.FontFamily,
+        Foreground = plain.Foreground, TextWrapping = plain.TextWrapping, TextTrimming = plain.TextTrimming, MaxLines = plain.MaxLines,
+        LineHeight = plain.LineHeight, TextAlignment = plain.TextAlignment, Margin = plain.Margin,
+        HorizontalAlignment = plain.HorizontalAlignment, VerticalAlignment = plain.VerticalAlignment,
+    };
+
     /// Keys before the control itself sees them, as WinUI's PreviewKeyDown: Avalonia's key event, on its way in.
     public static void Preview(this Avalonia.Input.InputElement e, EventHandler<Avalonia.Input.KeyEventArgs> handler) =>
         e.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, handler, Avalonia.Interactivity.RoutingStrategies.Tunnel);

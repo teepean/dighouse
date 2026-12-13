@@ -82,4 +82,35 @@ public class ScreensTests
         Dispatcher.UIThread.RunJobs();
         Assert.DoesNotContain(caption, Words(w));   // the close view is drawn as sky view now
     }
+
+    [AvaloniaFact]
+    public void DecideLetsGoOfTheKeysWhenClosed()
+    {
+        // Decide takes keys on their way in while it is open; closed, they reach the rest of the window again.
+        using var h = new TestHome();
+        var (w, _) = Open(() => new Border { Child = new DecideView() });
+        var host = (Border)w.Content!;
+        var box = new TextBox();
+        var seen = new List<Avalonia.Input.Key>();
+        box.KeyDown += (_, e) => seen.Add(e.Key);
+        host.Child = box;   // Decide closes
+        Dispatcher.UIThread.RunJobs();
+        box.Focus();
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.S, Avalonia.Input.RawInputModifiers.None);
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.None);
+        Assert.Equal([Avalonia.Input.Key.S, Avalonia.Input.Key.Enter], seen);
+    }
+
+    [AvaloniaFact]
+    public void DecidesEscapeCloses()
+    {
+        // Return agrees through the tool server, which a headless test does not run (the Windows UI tests cover it with
+        // a stand-in engine); Escape closes Decide here.
+        using var h = new TestHome();
+        var (w, app) = Open(() => new DecideView());
+        app.Reviewing = true;
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.Escape, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(app.Reviewing);
+    }
 }

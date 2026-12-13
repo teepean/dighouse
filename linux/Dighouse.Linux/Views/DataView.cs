@@ -106,6 +106,7 @@ public sealed class DataView : View
         if (message is not null)
         {
             var said = Ui.Text(message, 12.5, color: Dighouse.Theme.Dim, wrap: true);
+            said = Ui.Selectable(said);
             parts.Add(Ui.Box(said, Dighouse.Theme.Ink(0.05), 10, new Thickness(12)));
         }
         return Ui.Scroll(Ui.V(24, parts.ToArray()).Margin(24).MaxWidth(720));

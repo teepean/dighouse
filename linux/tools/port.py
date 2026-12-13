@@ -115,9 +115,13 @@ RULES = [
     (r"new LinearGradientBrush \{ StartPoint = new Point\(([^)]*)\), EndPoint = new Point\(([^)]*)\)",
      r"new LinearGradientBrush { StartPoint = new RelativePoint(\1, RelativeUnit.Relative), EndPoint = new RelativePoint(\2, RelativeUnit.Relative)"),
     (r"new ImageBrush \{ Source = (?!\()", "new ImageBrush { Source = (IImageBrushSource)"),
+    # WinUI scales and turns about a control's top left, Avalonia about its centre unless told.
+    (r"(\w+)\.RenderTransform = ([^;]+);", r"\1.RenderTransform = \2; \1.RenderTransformOrigin = RelativePoint.TopLeft;"),
+    (r"(?<![\w.])RenderTransform = (new \w+ \{[^{}]*\})", r"RenderTransform = \1, RenderTransformOrigin = RelativePoint.TopLeft"),
+    (r"(?<![\w.])RenderTransform = ([^,;{}]+?)(?=\s*[,}])", r"RenderTransform = \1, RenderTransformOrigin = RelativePoint.TopLeft"),
     # Inside an Avalonia control "Theme" is its style theme: the app's is named in full.
     (r"(?<![\w.])Theme\.(?=[A-Z])", "Dighouse.Theme."),
-    (r"\n[ \t]*\w+\.IsTextSelectionEnabled = true;", ""),   # a statement: Linux text here is not selectable
+    (r"(\w+)\.IsTextSelectionEnabled = true;", r"\1 = Ui.Selectable(\1);"),   # a selectable copy, same look
     (r"\bIsTextSelectionEnabled = true,?", ""),
     (r",\s*(Horizontal|Vertical)ScrollMode = ScrollMode\.\w+", ""),   # WinUI only: Avalonia scrolls by the bar setting
     (r"(Horizontal|Vertical)ScrollMode = ScrollMode\.\w+,\s*", ""),

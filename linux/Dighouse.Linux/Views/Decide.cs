@@ -67,8 +67,13 @@ public sealed class DecideView : View
     /// window's root. A reason being typed keeps its letters (Keys returns while a reason is asked for).
     public DecideView()
     {
-        Loaded += (_, _) => TopLevel.GetTopLevel(this)?.AddHandler(KeyDownEvent, Keys, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        Unloaded += (_, _) => TopLevel.GetTopLevel(this)?.RemoveHandler(KeyDownEvent, Keys);
+        TopLevel? keysFrom = null;
+        AttachedToVisualTree += (_, _) =>
+        {
+            keysFrom = TopLevel.GetTopLevel(this);
+            keysFrom?.AddHandler(KeyDownEvent, Keys, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        };
+        DetachedFromVisualTree += (_, _) => { keysFrom?.RemoveHandler(KeyDownEvent, Keys); keysFrom = null; };
     }
 
     /// What still stands between a find and "no match in the sources read", in a person's words.
@@ -294,6 +299,7 @@ public sealed class DecideView : View
     /// 1 to 9 draw the close view another way, and D turns the slice.
     void Keys(object? sender, KeyEventArgs e)
     {
+        if (VisualRoot is null) return;   // closed: the keys are the window's
         // Escape takes back a choice waiting for its reason, else closes Decide, as on the Mac. A 3D view open over
         // Decide closes itself first.
         if (e.Key == Key.Escape && App.Turning is null)

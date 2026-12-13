@@ -156,6 +156,7 @@ public sealed class RecordsView : View
     static TextBlock Words(string text, double size = 13, bool faint = false)
     {
         var block = Ui.Text(text, size, color: faint ? Dighouse.Theme.Faint : Dighouse.Theme.Dim, wrap: true);
+        block = Ui.Selectable(block);
         return block;
     }
 

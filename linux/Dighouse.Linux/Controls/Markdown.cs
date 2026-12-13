@@ -7,13 +7,27 @@ using Avalonia.Media.Imaging;
 
 namespace Dighouse;
 
-/// Pictures from disk. Linux: each use reads the file afresh (no shared cache to defeat, as WinUI has).
+/// Pictures from disk.
 public static class Images
 {
+    /// Pictures read so far, by file and the time it was written: a redraw reuses them, a file drawn again is read again.
+    /// WinUI keeps decoded pictures for the Windows app; here the app keeps them, at most this many.
+    static readonly Dictionary<string, (double stamp, Bitmap picture)> read = [];
+    static readonly Queue<string> order = new();
+    const int Kept = 600;
+
     public static Bitmap? Load(string path)
     {
-        if (ProjectStore.Modified(path) is null) return null;
-        try { return new Bitmap(path); }
+        if (ProjectStore.Modified(path) is not { } stamp) return null;
+        if (read.TryGetValue(path, out var known) && known.stamp == stamp) return known.picture;
+        try
+        {
+            var picture = new Bitmap(path);
+            if (!read.ContainsKey(path)) order.Enqueue(path);
+            read[path] = (stamp, picture);
+            while (read.Count > Kept && order.TryDequeue(out var oldest)) read.Remove(oldest);
+            return picture;
+        }
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException or NotSupportedException) { return null; }
     }
 

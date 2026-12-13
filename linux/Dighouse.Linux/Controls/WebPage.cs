@@ -57,6 +57,7 @@ public sealed class WebPage : Panel
             Children.Add(new TextBlock { Text = Problem, Margin = new(16), TextWrapping = Avalonia.Media.TextWrapping.Wrap });
             return;
         }
+        web.EnvironmentRequested += (_, e) => Offscreen(e);
         web.NavigationStarted += (_, e) => { if (e.Request is not { } uri || !Allowed(root, page, uri)) e.Cancel = true; };
         web.NewWindowRequested += (_, e) => e.Handled = true;   // credit links come through the bridge instead
         web.WebMessageReceived += (_, e) =>
@@ -69,6 +70,13 @@ public sealed class WebPage : Panel
         web.NavigationCompleted += (_, _) => _ = outbox.Opened();
         Children.Add(web);
         web.Source = new Uri(root + page);
+    }
+
+    /// WebKitGTK draws its page into Avalonia's own picture instead of a window of its own over the app, so the app's
+    /// controls and sheets over a page (a map's legend, Back to the list, Jump to) show above it, as over WebView2.
+    public static void Offscreen(WebViewEnvironmentRequestedEventArgs e)
+    {
+        if (e is Avalonia.Platform.GtkWebViewEnvironmentRequestedEventArgs gtk) gtk.ExperimentalOffscreen = true;
     }
 
     /// Tell the page something, as JSON. Before the page has loaded, it waits, and messages arrive in the order sent.

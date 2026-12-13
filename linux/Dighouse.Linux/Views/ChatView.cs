@@ -303,6 +303,7 @@ public sealed class Messages : View
         if (item.Text.Length > 0)
         {
             var words = Ui.Text(item.Text, 14, wrap: true);
+            words = Ui.Selectable(words);
             words.LineHeight = 14 * Dighouse.Theme.Scale * 1.4;
             parts.Add(Ui.Box(words, Dighouse.Theme.Raised, 18, new Thickness(14, 10, 14, 10)).MaxWidth(520).Right());
         }
@@ -314,6 +315,7 @@ public sealed class Messages : View
             if (shown)
             {
                 var text = Ui.Text(sent, 12.5, color: Dighouse.Theme.Dim, wrap: true);
+                text = Ui.Selectable(text);
                 parts.Add(Ui.Box(text, null, 12, new Thickness(12), Dighouse.Theme.Line).MaxWidth(520).Right());
             }
         }
@@ -455,6 +457,7 @@ public sealed class Messages : View
                 var block = Ui.Text(text, 11.5, color: brush, lines: lines);
                 block.FontFamily = mono;
                 block.TextWrapping = TextWrapping.Wrap;
+                block = Ui.Selectable(block);
                 return block;
             }
             var parts = new List<Control?>();
