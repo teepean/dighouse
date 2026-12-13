@@ -447,6 +447,9 @@ def _fetch(p, dataset: str, bbox: list[float], km2: float, tid: str, resolution_
         terrains[tid] = meta
     p.note(f"Fetched {dataset} as terrain {tid}: {summary}")
     warn = [] if stats["ground_classified"] else ["This dataset has no ground classification; the model uses the lowest return per cell and will include low vegetation."]
+    thin = T.resolution_note(stats.get("ground_points_per_m2"))
+    if thin:
+        warn.append(thin)
     if how.get("seafloor"):
         warn.append("This is the seafloor from sonar surveys, as depth below the chart datum. Gaps between survey lines come back as outside the survey. "
                     "A slice shows the seafloor's profile; a wreck stands above it or sits in a scour pit.")

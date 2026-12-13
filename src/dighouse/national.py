@@ -18,7 +18,7 @@ import httpx
 import numpy as np
 import rasterio
 
-from . import sources, system
+from . import finland, sources, system
 
 def _km_grid(step_km: int, url: str):
     """Files named by the lower-left corner of a square grid in km, such as 698_5331: the sheets covering a box."""
@@ -294,6 +294,19 @@ NATIONAL = {
         "citation": "VIRTUAL SHIZUOKA point cloud data, Shizuoka Prefecture. CC BY 4.0.",
         "landing_page": "https://github.com/aigidjp/opendata_virtualshizuoka",
         "note": "Flown in parts between 2019 and 2025; each 300 by 400 m sheet comes from the newest survey that has it.",
+    },
+    "fi:mml-dem-2m": {
+        "publisher": "the National Land Survey of Finland (MML)",
+        "title": "MML elevation model 2 m, from lidar (Finland)",
+        "source": "National Land Survey of Finland", "country": "Finland", "maker": "the National Land Survey of Finland",
+        "outline": finland.OUTLINE,
+        "epsg": 3067, "res": 2.0, "kind": "tiles", "chunk_px": 3000, "parallel": 2,
+        "sheets": lambda *box: [f"https://kartat.kapsi.fi/files/korkeusmalli/hila_2m/etrs-tm35fin-n2000/{s[:2]}/{s[:3]}/{s}.tif"
+                                for s in finland.sheets_for_box(*box, level=10000)],
+        "citation": "Contains data from the National Land Survey of Finland (MML), CC BY 4.0, via the Kapsi mirror.",
+        "landing_page": "https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/elevation-model-2-m",
+        "note": "Built by MML from its lidar; 2 m hides features smaller than about 5 m. The raw points (fi:mml-laser) show more. "
+                "Heights are in N2000.",
     },
     "us:3dep-dem-1m": {
         "publisher": "USGS 3DEP (United States)",

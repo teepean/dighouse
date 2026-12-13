@@ -417,6 +417,62 @@ def _navarre_sites(bbox: list[float]) -> list[dict]:
             for f in _wfs_points(NAVARRE_REGISTER, "IDENA:PATRIM_Sym_BICarqueo", bbox)]
 
 
+FI_REGISTER = "https://geoserver.museovirasto.fi/geoserver/rajapinta_suojellut/ows"
+FI_LAYERS = (("muinaisjaannos_piste", "ancient monument"), ("muinaisjaannos_alue", "ancient monument area"),
+             ("muu_kulttuuriperintokohde_piste", "other heritage site"),
+             ("muu_kulttuuriperintokohde_alue", "other heritage site area"))
+
+
+def _finnish_sites(bbox: list[float]) -> list[dict]:
+    """Finland's register of ancient monuments and other archaeological heritage (Muinaisjäännösrekisteri, the Finnish
+    Heritage Agency), points first, then areas. A site the register holds as both is counted once, by its point. The
+    register's server answers a box with sites well outside it too, so only those in the box are kept. Åland keeps its
+    own register and is not in this one."""
+    from . import finland
+    w, s, e, n = bbox
+    if e < 19.0 or w > 31.6 or n < 59.6 or s > 70.1:
+        return []
+    out, seen, by_key = [], set(), {}
+
+    def name(p):
+        kind = ", ".join(x for x in (p.get("tyyppi"), p.get("alatyyppi")) if x and x != "ei määritelty")
+        when = p.get("ajoitus") or ""
+        inside = "; ".join(x for x in (kind, when) if x)
+        return f"{(p.get('kohdenimi') or 'Recorded site').strip()}" + (f" ({inside})" if inside else "")
+
+    for layer, kind in FI_LAYERS:
+        areas = layer.endswith("_alue")
+        for f in _wfs_points(FI_REGISTER, f"rajapinta_suojellut:{layer}", bbox,
+                             kinds=("Polygon", "MultiPolygon") if areas else ("Point",)):
+            p = f["properties"]
+            key = p.get("mjtunnus") or id(f)
+            if key in seen:
+                if areas and key in by_key and "ring" not in by_key[key]:
+                    ring = _outer_ring(f["geometry"])
+                    if ring:  # the site's point stays its place; its outline says a find inside it is on it
+                        by_key[key]["ring"] = ring
+                continue
+            site = {"name": name(p), "kind": f"{kind} in Finland's register", "source": "Muinaisjäännösrekisteri (Museovirasto)",
+                    "record": p.get("url") or f"Muinaisjäännösrekisteri {p.get('mjtunnus')}"}
+            if areas:
+                ring = _outer_ring(f["geometry"])
+                if not ring or not _overlaps((min(c[0] for c in ring), min(c[1] for c in ring),
+                                              max(c[0] for c in ring), max(c[1] for c in ring)), bbox):
+                    continue
+                site = _area_site(ring, **site)
+            else:
+                lon, lat = f["geometry"]["coordinates"][:2]
+                if not (w <= lon <= e and s <= lat <= n):
+                    continue
+                site.update(lon=lon, lat=lat)
+            if finland.in_aland(site["lon"], site["lat"]):
+                continue
+            seen.add(key)
+            by_key[key] = site
+            out.append(site)
+    return out
+
+
 PLEIADES = "https://atlantides.org/downloads/pleiades/dumps/pleiades-places-latest.csv.gz"
 PLEIADES_REACH = (-20.0, 10.0, 80.0, 60.0)  # the Greek and Roman world and its neighbours, roughly
 
@@ -450,7 +506,8 @@ def _pleiades_sites(bbox: list[float]) -> list[dict]:
 
 SITE_READERS = {"Wikidata": _wikidata_sites, "OpenStreetMap": _osm_sites, "National Register of Historic Places": _nrhp_sites,
                 "Pleiades": _pleiades_sites, "Fund og Fortidsminder": _danish_sites, "Navarre's heritage register": _navarre_sites,
-                "Norway's heritage register": _norwegian_sites, "National Heritage List for England": _english_sites}
+                "Norway's heritage register": _norwegian_sites, "National Heritage List for England": _english_sites,
+                "Muinaisjäännösrekisteri (Museovirasto)": _finnish_sites}
 
 
 # The official site registers that are open and mapped, and roughly where each reaches: a find inside one can be checked
@@ -460,6 +517,8 @@ REGISTERS = {
     "Norway's heritage register": ("Norway", (4.0, 57.8, 31.5, 71.3), "every recorded site, except those kept back as sensitive"),
     "National Heritage List for England": ("England", (-6.5, 49.8, 1.9, 55.9), "scheduled monuments only"),
     "Navarre's heritage register": ("Navarre", (-2.6, 41.9, -0.7, 43.35), "protected sites only"),
+    "Muinaisjäännösrekisteri (Museovirasto)": ("Finland", (19.0, 59.6, 31.6, 70.1),
+                                               "every recorded ancient monument and other archaeological heritage site"),
 }
 
 READER_REACH = {name: box for name, (_, box, _) in REGISTERS.items()} | {"National Register of Historic Places": (-180.0, 17.0, -64.0, 72.0)}
@@ -469,10 +528,14 @@ def covering_registers(lon: float, lat: float) -> list[dict]:
     """The open official registers whose country holds a place, with what each lists. Boxes are rough, so a register is
     named only when the place is also inside its country's ground-model outline where one is kept."""
     from . import national
-    outlines = {"Denmark": "dk:dhm-terraen", "Norway": "no:nhm-dtm-1m", "England": "uk:ea-dtm-1m", "Navarre": "es:navarra-mdt-2m"}
+    from . import finland
+    outlines = {"Denmark": "dk:dhm-terraen", "Norway": "no:nhm-dtm-1m", "England": "uk:ea-dtm-1m", "Navarre": "es:navarra-mdt-2m",
+                "Finland": "fi:mml-dem-2m"}
     out = []
     for name, (country, (w, s, e, n), holds) in REGISTERS.items():
         if not (w <= lon <= e and s <= lat <= n):
+            continue
+        if country == "Finland" and finland.in_aland(lon, lat):  # Åland keeps its own register
             continue
         ring = national.NATIONAL.get(outlines[country], {}).get("outline")
         if ring and not national._inside(lon, lat, ring):
@@ -505,6 +568,10 @@ def shade(bbox: list[float]) -> dict:
 
 
 def _reaches(name: str, bbox: list[float]) -> bool:
+    if name == "Muinaisjäännösrekisteri (Museovirasto)":  # Åland keeps its own register
+        from . import finland
+        if finland.in_aland((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2):
+            return False
     return name not in READER_REACH or _overlaps(READER_REACH[name], bbox)
 
 

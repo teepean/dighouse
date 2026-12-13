@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +16,17 @@ from . import rvt
 from .sources import Points
 
 GAP_M = 3.0  # a cell further than this from any ground return has no usable ground data
+
+
+def resolution_note(ground_per_m2: float | None) -> str | None:
+    """What thin points cannot show: below one ground return a square metre, the smallest feature the ground model
+    resolves, taken as twice the mean spacing of the returns. None when the points are dense enough, or not counted."""
+    if not ground_per_m2 or ground_per_m2 >= 1.0:
+        return None
+    spacing = 1 / math.sqrt(ground_per_m2)
+    return (f"Ground returns average {ground_per_m2:.2f} per square metre (about {spacing:.1f} m apart): features under "
+            f"about {2 * spacing:.0f} m, such as single graves, are not resolved, and most cells of a 0.5 m model are "
+            "filled in between returns. A 1 m model shows as much here.")
 
 
 def grid_ground(pts: Points, box: tuple[float, float, float, float], res: float) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:

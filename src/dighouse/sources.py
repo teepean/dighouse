@@ -97,7 +97,7 @@ def find_data(bbox: list[float]) -> list[dict]:
     found = []
     errors = []
     from . import national
-    for finder in (_find_opentopography, _find_usgs, national.find):
+    for finder in (_find_opentopography, _find_usgs, _find_finland, national.find):
         try:
             found += finder(bbox)
         except Exception as exc:  # one source being down should not hide the other
@@ -185,6 +185,32 @@ def _find_usgs(bbox: list[float]) -> list[dict]:
     return out
 
 
+FI_CITATION = "Contains data from the National Land Survey of Finland (MML), CC BY 4.0, via the Kapsi mirror."
+
+
+def _find_finland(bbox: list[float]) -> list[dict]:
+    """The National Land Survey of Finland's laser points over a box: the newest flight of each sheet, then each earlier
+    year where a sheet was flown more than once. Read from an index of the Kapsi mirror, which needs no account."""
+    from . import finland, national
+    if not national._overlaps(bbox, finland.OUTLINE):
+        return []
+    out = []
+    for c in finland.laser_choices(*project_bbox(bbox, finland.EPSG)):
+        years = f"{c['years'][0]}" if len(c["years"]) == 1 else f"{c['years'][0]} to {c['years'][-1]}"
+        newest = c["id"] == "fi:mml-laser"
+        out.append({
+            "id": c["id"], "source": "MML (National Land Survey of Finland)",
+            "title": "MML laser points, " + ("the newest flight of each sheet" if newest else f"the {years} flight") + " (Finland)",
+            "collected": years, "covered_share": c["covered_share"], "landing_page": "https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/laser-scanning-data",
+            "citation": FI_CITATION,
+            "about": (f"Raw lidar points in 3 km sheets, flown {years} ({', '.join(p.split('/')[1] for p in c['projects'])}); "
+                      f"{c['covered_share']:.0%} of the box is covered. The open data are thinned to about 0.5 points per "
+                      "square metre, so features under about 3 m are not resolved; MML sells 5 points per square metre. "
+                      + ("" if newest else "An earlier flight: useful to compare flights, and some older ones are denser.")),
+        })
+    return out
+
+
 # --------------------------------------------------------------- fetching data
 
 
@@ -217,14 +243,16 @@ def fetch_points(dataset: str, bbox: list[float], spacing: float = 0.35) -> tupl
     the benchmark, a second project on the same place) takes seconds instead of minutes.
     """
     kind, _, name = dataset.partition(":")
-    if kind not in ("usgs", "ot"):
+    if kind not in ("usgs", "ot", "fi"):
         raise ValueError(f"Unknown dataset id {dataset!r}. Use an id returned by find_data.")
     kept = kept_points(dataset, bbox, spacing)
     about = kept.with_suffix(".json")
     if kept.exists() and about.exists():
         os.utime(kept)  # the cache keeps what was used last
         return Points.load(kept), json.loads(about.read_text(encoding="utf-8"))
-    if kind == "usgs":
+    if kind == "fi":
+        pts, info = _fetch_finland(dataset, bbox)
+    elif kind == "usgs":
         pts, info = _fetch_ept(f"https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{name}/ept.json", bbox, spacing)
     else:
         pts, info = _fetch_opentopography(name, bbox)
@@ -305,6 +333,30 @@ def _fetch_opentopography(name: str, bbox: list[float]) -> tuple[Points, dict]:
     progress(0, len(urls))
     parts = [_counted(lambda u: _read_las(_download(u), (x0, y0, x1, y1)), len(urls))(u) for u in urls]
     return _join(parts, epsg), {"files": [u.rsplit("/", 1)[-1] for u in urls]}
+
+
+def _fetch_finland(dataset: str, bbox: list[float]) -> tuple[Points, dict]:
+    """MML's laser sheets over a box, from the Kapsi mirror, cut to the box. They are in EPSG 3067 with ground classed 2.
+    Every flight of a sheet is read: the newest gives the points, older ones fill only where it has none."""
+    from . import finland
+    box = project_bbox(bbox, finland.EPSG)
+    files = finland.laser_files(dataset, *box)
+    if not files:
+        raise ValueError("MML has no laser sheet over this box in Dighouse's index. Check find_data for what covers it.")
+    progress(0, len(files))
+
+    def read(f):
+        chunks = _read_las(_download(f["url"]), box)
+        return (f["year"], *(np.concatenate([c[i] for c in chunks]) if chunks else np.empty(0) for i in range(4)))
+
+    with ThreadPoolExecutor(2) as pool:  # Kapsi is a volunteer mirror: two downloads at a time
+        parts = list(pool.map(_counted(read, len(files)), files))
+    x, y, z, cls = finland.merge_flights([p for p in parts if len(p[1])])
+    used = sorted({p[0] for p in parts if len(p[1])})
+    years = used or sorted({f["year"] for f in files})
+    return Points(x, y, z.astype(np.float32), cls.astype(np.uint8), finland.EPSG), {
+        "files": [f["url"].rsplit("/", 1)[-1] for f in files], "citation": FI_CITATION,
+        "collected": str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}"}
 
 
 def _read_las(path: Path, box: tuple[float, float, float, float]):

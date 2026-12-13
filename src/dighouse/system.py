@@ -5,13 +5,27 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 WINDOWS = os.name == "nt"
-COMPUTER = "PC" if WINDOWS else "Mac"               # as in "the downloads stay on this Mac"
-TERMINAL = "PowerShell" if WINDOWS else "Terminal"   # where a person types a command
+LINUX = sys.platform.startswith("linux")
+
+
+def computer() -> str:
+    """What a person calls their computer, as in "the downloads stay on this Mac"."""
+    return "PC" if WINDOWS else "computer" if LINUX else "Mac"
+
+
+def terminal() -> str:
+    """Where a person types a command."""
+    return "PowerShell" if WINDOWS else "terminal" if LINUX else "Terminal"
+
+
+COMPUTER = computer()
+TERMINAL = terminal()
 # A program started from the tool server on Windows would open a console window of its own without this.
 QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if WINDOWS else {}
 
@@ -20,12 +34,18 @@ def support_dir() -> Path:
     """Dighouse's own folder, where the app keeps its engine, its tools, the keys file and downloaded map sheets."""
     if WINDOWS:
         return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Dighouse"
+    if LINUX:  # the XDG rules most Linux desktops follow
+        return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "dighouse"
     return Path.home() / "Library" / "Application Support" / "Dighouse"
 
 
 def cache_dir() -> Path:
     """Where downloaded lidar is kept when DIGHOUSE_CACHE does not say."""
-    return support_dir() / "cache" if WINDOWS else Path.home() / ".cache" / "dighouse"
+    if WINDOWS:
+        return support_dir() / "cache"
+    if LINUX:
+        return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dighouse"
+    return Path.home() / ".cache" / "dighouse"
 
 
 def temp_dirs() -> list[Path]:
@@ -94,7 +114,9 @@ def read_text(f: Path) -> str:
 
 HELVETICA = "/System/Library/Fonts/Helvetica.ttc"
 FONTS = ("/System/Library/Fonts/SFNS.ttf", HELVETICA, "C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
+         "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf", "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf")
 
 
 def font(size: int, first: str = ""):
