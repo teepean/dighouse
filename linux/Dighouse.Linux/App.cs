@@ -23,7 +23,22 @@ public sealed class App : Application
         try { File.AppendAllText(Path.Combine(Paths.Support, "crash.log"), $"{DateTime.Now:O} {e}\n"); } catch (IOException) { }
     }
 
-    public override void Initialize() => Styles.Add(new FluentTheme());
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        // Menus and popovers draw their own surface (Menus.Popover): the presenter around them is plain.
+        Styles.Add(new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.Class(Avalonia.Styling.Selectors.OfType(x, typeof(Avalonia.Controls.FlyoutPresenter)), "dighouse"))
+        {
+            Setters =
+            {
+                new Avalonia.Styling.Setter(Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty, Avalonia.Media.Brushes.Transparent),
+                new Avalonia.Styling.Setter(Avalonia.Controls.Primitives.TemplatedControl.BorderThicknessProperty, new Avalonia.Thickness(0)),
+                new Avalonia.Styling.Setter(Avalonia.Controls.Primitives.TemplatedControl.PaddingProperty, new Avalonia.Thickness(0)),
+                new Avalonia.Styling.Setter(Avalonia.Layout.Layoutable.MinWidthProperty, 0.0),
+                new Avalonia.Styling.Setter(Avalonia.Layout.Layoutable.MaxWidthProperty, 760.0),
+            },
+        });
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
