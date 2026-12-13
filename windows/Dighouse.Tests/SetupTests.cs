@@ -44,6 +44,28 @@ public class SetupTests
         var next = new Setup();
         Assert.False(next.Restore());
         Assert.Equal(Repo.StandIn, next.Codex);
-        Assert.EndsWith(@"tools-env\Scripts\dighouse-tools.exe", next.ToolsBinary);
+        Assert.EndsWith(OperatingSystem.IsWindows() ? @"tools-env\Scripts\dighouse-tools.exe" : "tools-env/bin/dighouse-tools", next.ToolsBinary);
+    }
+
+    [Fact]
+    public async Task UvAndCodexInLocalBinAreFoundOnLinux()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var home = new Home();
+        // Where installers put them, off the PATH the app was started with (a desktop launch has a short PATH).
+        var bin = Path.Combine(home.Folder, ".local", "bin");
+        Directory.CreateDirectory(bin);
+        foreach (var (name, says) in new[] { ("uv", "uv 0.9.0"), ("codex", "codex-cli 0.99.0") })
+        {
+            var file = home.File(Path.Combine(".local", "bin", name), $"#!/bin/sh\necho '{says}'\n");
+            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        home.Set("DIGHOUSE_ENGINE", null);
+        home.Set("PATH", Path.Combine(home.Folder, "empty"));
+        var setup = new Setup();
+        await setup.Detect();
+        Assert.Equal(Path.Combine(bin, "uv"), setup.Uv);
+        Assert.Equal(Path.Combine(bin, "codex"), setup.Codex);
+        Assert.Equal("codex-cli 0.99.0", setup.CodexVersion);
     }
 }
