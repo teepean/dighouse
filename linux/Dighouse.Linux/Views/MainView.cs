@@ -44,7 +44,7 @@ public sealed class MainView : View
             var left = Ui.Z(side, handle);
             grid.Children.Add(left);
         }
-        var content = Ui.V(0, new TopBar(narrow), new PageHost().Fill());   // Linux: the tutorial's coach bar comes with the tutorial (plan 3)
+        var content = Ui.V(0, new TopBar(narrow), new CoachBar(), new PageHost().Fill());
         Grid.SetColumn(content, 1);
         grid.Children.Add(content);
         if (narrow && App.SidebarPeek)
@@ -78,13 +78,12 @@ public sealed class PageHost : View
         if (App.Route != Route.Settings && !App.Engine.Ready && !(App.Claude.Ready && App.Engine.ToolsReady)) return NotReady();
         return App.Route switch
         {
-            // Linux: the pages not ported yet say so (plan 3).
-            Route.Home => new Placeholder("Home", "HomeView.cs"),
-            Route.NewProject => new Placeholder("New project", "NewProjectView.cs"),
-            Route.Chat => App.Store.Current is null ? new Placeholder("Chat", "ChatView.cs") : new Placeholder($"The project {App.Store.Current.Name}", "Workspace.cs"),
-            Route.Toolbox => new Placeholder("The toolbox", "ToolboxView.cs"),
+            Route.Home => new HomeView(),
+            Route.NewProject => new NewProjectView(App.DraftProject),
+            Route.Chat => App.Store.Current is null ? new ChatView() : new ProjectSplit(),
+            Route.Toolbox => new ToolboxView(),
             Route.Settings => new SettingsPage(),
-            _ => new Placeholder("Home", "HomeView.cs"),
+            _ => new HomeView(),
         };
     }
 
@@ -247,7 +246,7 @@ public sealed class TopBar(bool narrow) : View
         {
             var button = new PlainButton(Ui.H(6, Glyph.Make(next.Icon, 12.5 * Theme.Scale, color: Theme.Accent), Ui.Text($"Next: {next.Title}", 12.5, Ui.Medium, Theme.Accent, lines: 1)),
                 () => App.Run(next)).Tip(next.Summary).Named($"Next: {next.Title}");
-            pieces.Add(button.Margin(6, 0, 0, 0));   // Linux: the tutorial's coach ring comes with the tutorial (plan 3)
+            pieces.Add(next.Id == "screen" ? Coach.Ring(button, Tutorial.Target.Screen, 8).Margin(6, 0, 0, 0) : button.Margin(6, 0, 0, 0));
         }
         return pieces;
     }

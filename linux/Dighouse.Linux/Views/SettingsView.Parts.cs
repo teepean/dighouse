@@ -340,7 +340,7 @@ public sealed class ToolsSettings : View
             Ui.H(6, Glyph.Make("magnifyingglass", 12 * Theme.Scale, color: Theme.Faint), search.Fill()),
             listHost,
             SettingsPage.GroupTitle("Other apps the agent can use", Ui.Text("Connected in Codex on this computer", 12.5, color: Theme.Faint)),
-            new Placeholder("Other apps the agent can use", "ToolboxAct.cs"));
+            new MoreTools());
     }
 
     /// The stages and their tools, drawn again in place as the search words change, so the box keeps its letters.

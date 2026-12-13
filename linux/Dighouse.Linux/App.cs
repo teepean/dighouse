@@ -88,6 +88,7 @@ public sealed class App : Application
             State.Claude.Close();
             State.Engine.Close();
         };
+        Export = DataView.Export;
         Notifications.Start();
         // The computer stays awake while work runs, and a person who is elsewhere hears when second opinions are in,
         // as on Windows: looked at every few seconds on the window's own thread.

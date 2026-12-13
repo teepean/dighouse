@@ -161,6 +161,10 @@ public static class Ui
         return e;
     }
 
+    /// Keys before the control itself sees them, as WinUI's PreviewKeyDown: Avalonia's key event, on its way in.
+    public static void Preview(this Avalonia.Input.InputElement e, EventHandler<Avalonia.Input.KeyEventArgs> handler) =>
+        e.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, handler, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
     public static Thickness Pad(double horizontal, double vertical) => new(horizontal, vertical, horizontal, vertical);
 
     /// A page that scrolls up and down.

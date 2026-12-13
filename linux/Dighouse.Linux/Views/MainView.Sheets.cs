@@ -18,9 +18,9 @@ public sealed class SheetLayer : View
 {
     static AppState App => Dighouse.App.State;
     /// Decide is kept while it is open, so Turn it in 3D can open over it and Decide is where it was when that closes.
-    Control? decide;   // Linux: Decide is a placeholder until it is ported (plan 3)
+    DecideView? decide;
     (string title, string path)? turned;
-    Control? relief;
+    Relief3D? relief;
 
     protected override Control Build()
     {
@@ -35,19 +35,19 @@ public sealed class SheetLayer : View
         Control? sheet = null;
         Action close = () => { };
         var high = false;
-        if (App.Jumping) (sheet, close, high) = (new Placeholder("Jump to", "CommandPalette.cs"), () => App.Jumping = false, true);
-        else if (App.FindingChat) (sheet, close) = (new Placeholder("Find a chat", "FindChat.cs"), () => App.FindingChat = false);
+        if (App.Jumping) (sheet, close, high) = (new CommandPalette(), () => App.Jumping = false, true);
+        else if (App.FindingChat) (sheet, close) = (new FindChatSheet(), () => App.FindingChat = false);
         else if (App.Previewing is { } flow) (sheet, close) = (new StartSheet(flow), () => App.Previewing = null);
         else if (App.Reviewing)
         {
-            decide ??= new Placeholder("Decide", "Decide.cs");
+            decide ??= new DecideView();
             if (decide.Parent is Border before) before.Child = null;
             (sheet, close) = (decide, () => App.Reviewing = false);
         }
-        else if (App.ReportShown is { } report) (sheet, close) = (new Placeholder("The search report", "Decide.cs"), () => App.ReportShown = null);
-        else if (App.TestPicking) (sheet, close) = (new Placeholder("Test it blind", "BlindTest.cs"), () => App.TestPicking = false);
+        else if (App.ReportShown is { } report) (sheet, close) = (new ReportSheet(report), () => App.ReportShown = null);
+        else if (App.TestPicking) (sheet, close) = (new TestPicker(), () => App.TestPicking = false);
         if (!App.Reviewing) decide = null;
-        if (App.Turning != turned) { turned = App.Turning; relief = turned is var (title, path) ? new Placeholder($"Turn it in 3D: {title}", "Relief3D.cs") : null; }
+        if (App.Turning != turned) { turned = App.Turning; relief = turned is var (title, path) ? new Relief3D(title, path) : null; }
         if (sheet is null && relief is null) return new Border();
         var layers = new List<Control?>();
         if (sheet is not null) layers.AddRange(Card(sheet, close, high));

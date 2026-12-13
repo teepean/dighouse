@@ -63,7 +63,7 @@ public class MainViewTests
         var window = Open(home.Folder);
         App.State.Jumping = true;
         Dispatcher.UIThread.RunJobs();
-        Assert.Contains("Jump to is not on Linux yet.", Words(window));
+        Assert.NotEmpty(window.GetLogicalDescendants().OfType<CommandPalette>());
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.False(App.State.Jumping);
