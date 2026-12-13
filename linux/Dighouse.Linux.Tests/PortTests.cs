@@ -80,4 +80,13 @@ public class PortTests
     [Fact]
     public void CodeIsDrawnInAMonospaceFontOnLinux() =>
         Assert.DoesNotContain(Files(), f => Regex.IsMatch(f.text, "\"Cascadia Mono, Consolas\""));
+
+    [Fact]
+    public void TheNewProjectMapCarriesTheFinnishFiles()
+    {
+        // Made by port_all.sh from the Windows file: the hooks come from fixes.py, so a fresh translation keeps them.
+        var map = Files().Single(f => f.name == "NewProjectView.Map.cs").text;
+        foreach (var hook in new[] { "partial class AreaMap", "FinnishLidar.Layer(finnish, finnishOn)", "case \"sheet\"", "FinnishPanel()", "FinnishLidarSettings.Changed -= FinnishChanged" })
+            Assert.Contains(hook, map);
+    }
 }

@@ -18,7 +18,7 @@ public sealed partial class NewProjectView
 {
     /// The map of open lidar, surveys and searched areas, with the words over it. The map page draws; this says what
     /// to draw and answers its clicks.
-    sealed class AreaMap : View
+    sealed partial class AreaMap : View
     {
         /// Open lidar on the map: a gold no basemap uses, the same in every look (NewProjectView.lidar on the Mac).
         const string Lidar = "#FFCC4D";
@@ -60,6 +60,8 @@ public sealed partial class NewProjectView
             layers.Children.Add(web);
             words.ZIndex = 1;
             web.Heard += message => Dispatcher.UIThread.Post(() => Heard(message));
+            AttachedToVisualTree += (_, _) => { FinnishLidarSettings.Changed += FinnishChanged; _ = LoadFinnish(); };
+            DetachedFromVisualTree += (_, _) => FinnishLidarSettings.Changed -= FinnishChanged;
         }
 
         public void Go(double lat = 0, double lon = 0, double span = 100, bool world = false, bool now = false) =>
@@ -79,6 +81,7 @@ public sealed partial class NewProjectView
                     if (owner.Numbers is { } n) Go((n[1] + n[3]) / 2, (n[0] + n[2]) / 2, (n[3] - n[1]) * 5, now: true);
                     else if (owner.point.Look is { Count: 3 } look) Go(look[0], look[1], look[2], now: true);
                     else Go(world: true, now: true);
+                    _ = LoadFinnish();
                     Send();
                     break;
                 case "camera" when At(m) is { } at && m.Num("span") is { } s && s > 0 && s < 400:
@@ -97,6 +100,10 @@ public sealed partial class NewProjectView
                         // From a region, go to the area just placed; close in, the map stays where it is.
                         if (span > 0.3) Go(at.lat, at.lon, 0.08);
                     }
+                    Later();
+                    break;
+                case "sheet" when At(m) is { } at:
+                    shown = new Picked("A laser file on this computer", [FinnishLidar.Describe(m)], at.lat, at.lon);
                     Later();
                     break;
                 case "survey" when m.Int("index") is { } i && i >= 0 && i < App.Surveys.Count && App.Surveys[i].Box is { Count: 4 } b:
@@ -148,6 +155,7 @@ public sealed partial class NewProjectView
                 ["dots"] = new JsonArray([.. clusters.Select(c => (JsonNode)new JsonArray(c.Lon, c.Lat, c.Count > 1))]),
                 ["searched"] = new JsonArray([.. (span > 3 ? [] : spots).Select(s => (JsonNode)Numbers(s.Box))]),
                 ["area"] = owner.Numbers is { } n ? Numbers(n) : null,
+                ["finnish"] = FinnishLidar.Layer(finnish, finnishOn),
                 // Counts on a coarse grid, never a site's name or place. Cells without open lidar stay clear.
                 ["gaps"] = new JsonArray([.. (gapsOn ? gaps : []).Select(g =>
                 {
@@ -257,6 +265,7 @@ public sealed partial class NewProjectView
                     : gapsBusy ? "Counting the sites on record…" : gapsNote;
                 if (note is not null) counting.Add(Ui.Text(note, 11.5, color: Dighouse.Theme.White(0.8), wrap: true).MaxWidth(300).Left());
             }
+            corner.Add(FinnishPanel());
             corner.Add(Ui.Box(Ui.V(6, counting.ToArray()), Dighouse.Theme.Black(0.7), 10, new Thickness(10)).Left());
             words.Children.Clear();
             words.Children.Add(Ui.H(8, top.ToArray()).Left().Top().Margin(12));

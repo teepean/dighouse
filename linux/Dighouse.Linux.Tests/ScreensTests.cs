@@ -150,4 +150,39 @@ public class ScreensTests
         }
         finally { FinnishLidarSettings.Ask = null; }
     }
+
+    const string LocalLaser = """
+        {"five": [{"kind": "5p", "sheet": "K3143F1", "file": "/data/5p/west.laz", "points_per_m2": 5.1, "year": 2024,
+                   "ring": [[21.7, 59.5], [21.71, 59.5], [21.71, 59.51], [21.7, 59.51], [21.7, 59.5]]}],
+         "half": [{"kind": "0.5p", "sheet": "K3143F2", "file": "/cache/files/ab/K3143F2.laz", "points_per_m2": null, "year": null,
+                   "ring": [[21.72, 59.5], [21.73, 59.5], [21.73, 59.51], [21.72, 59.51], [21.72, 59.5]]}]}
+        """;
+
+    [Fact]
+    public void TheMapCarriesTheFinnishFiles()
+    {
+        var layer = FinnishLidar.Layer(Json.ParseObject(LocalLaser), shown: true)!;
+        Assert.Equal("K3143F1", layer["five"]![0]!["sheet"]!.GetValue<string>());
+        Assert.Equal("#34c759", layer["green"]!.GetValue<string>());
+        Assert.Equal("#3d8bfd", layer["blue"]!.GetValue<string>());
+        Assert.Single(layer["half"]!.AsArray());
+        Assert.Null(FinnishLidar.Layer(Json.ParseObject(LocalLaser), shown: false));
+    }
+
+    [Fact]
+    public void TheSheetMessageIsDescribed()
+    {
+        var m = Json.ParseObject("""{"kind": "sheet", "sheet": "K3143F1", "density": "5p", "ppm": 5.1, "year": 2024, "file": "/data/5p/west.laz"}""");
+        Assert.Equal("K3143F1 · 5 p/m² · 2024 · west.laz", FinnishLidar.Describe(m));
+        var half = Json.ParseObject("""{"kind": "sheet", "sheet": "K3143F2", "density": "0.5p", "file": "/cache/files/ab/K3143F2.laz"}""");
+        Assert.Equal("K3143F2 · 0.5 p/m², downloaded · K3143F2.laz", FinnishLidar.Describe(half));
+    }
+
+    [Fact]
+    public void TheFinnishSwitchHidesWithoutFiles()
+    {
+        Assert.False(FinnishLidar.Any(Json.ParseObject("""{"five": [], "half": []}""")));
+        Assert.False(FinnishLidar.Any(null));
+        Assert.True(FinnishLidar.Any(Json.ParseObject(LocalLaser)));
+    }
 }

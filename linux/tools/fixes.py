@@ -139,3 +139,28 @@ refix("Workspace.Map.cs", r"^        var dialog = new ContentDialog\n        \{\
         };
         await dialog.ShowDialog(Dighouse.App.Window);""")
 fix("DataView.cs", "        if (File.Exists(file.Path)) Dighouse.App.RevealFile(file.Path);", "        if (File.Exists(file)) Dighouse.App.RevealFile(file);")
+
+
+# New project map, Linux only: the Finnish laser files on this computer (Views/NewProjectView.Finland.cs, kept by hand).
+fix("NewProjectView.Map.cs", "    sealed class AreaMap : View", "    sealed partial class AreaMap : View")
+fix("NewProjectView.Map.cs", """            web.Heard += message => Dispatcher.UIThread.Post(() => Heard(message));
+""", """            web.Heard += message => Dispatcher.UIThread.Post(() => Heard(message));
+            AttachedToVisualTree += (_, _) => { FinnishLidarSettings.Changed += FinnishChanged; _ = LoadFinnish(); };
+            DetachedFromVisualTree += (_, _) => FinnishLidarSettings.Changed -= FinnishChanged;
+""")
+fix("NewProjectView.Map.cs", """                    else Go(world: true, now: true);
+""", """                    else Go(world: true, now: true);
+                    _ = LoadFinnish();
+""")
+fix("NewProjectView.Map.cs", """                case "survey" when""", """                case "sheet" when At(m) is { } at:
+                    shown = new Picked("A laser file on this computer", [FinnishLidar.Describe(m)], at.lat, at.lon);
+                    Later();
+                    break;
+                case "survey" when""")
+fix("NewProjectView.Map.cs", """                ["area"] = owner.Numbers is { } n ? Numbers(n) : null,
+""", """                ["area"] = owner.Numbers is { } n ? Numbers(n) : null,
+                ["finnish"] = FinnishLidar.Layer(finnish, finnishOn),
+""")
+fix("NewProjectView.Map.cs", """            corner.Add(Ui.Box(Ui.V(6, counting.ToArray()), Dighouse.Theme.Black(0.7), 10, new Thickness(10)).Left());""",
+    """            corner.Add(FinnishPanel());
+            corner.Add(Ui.Box(Ui.V(6, counting.ToArray()), Dighouse.Theme.Black(0.7), 10, new Thickness(10)).Left());""")
