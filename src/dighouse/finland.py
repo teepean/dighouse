@@ -317,3 +317,20 @@ def downloaded_files() -> list[dict]:
             out.append({"kind": "0.5p", "file": str(path), "sheet": name, "box": list(sheet_bounds(name)),
                         "points_per_m2": None, "year": None})
     return out
+
+
+def covered_share(boxes: list[list[float]], x0: float, y0: float, x1: float, y1: float, step: float = 10.0) -> float:
+    """The share of a box (EPSG 3067) that lies inside any of the given boxes, sampled every `step` metres."""
+    import numpy as np
+    xs = np.arange(x0 + step / 2, x1, step) if x1 - x0 > step else np.array([(x0 + x1) / 2])
+    ys = np.arange(y0 + step / 2, y1, step) if y1 - y0 > step else np.array([(y0 + y1) / 2])
+    gx, gy = np.meshgrid(xs, ys)
+    inside = np.zeros(gx.shape, bool)
+    for b in boxes:
+        inside |= (gx >= b[0]) & (gx <= b[2]) & (gy >= b[1]) & (gy <= b[3])
+    return float(inside.mean())
+
+
+def own_overlapping(x0: float, y0: float, x1: float, y1: float) -> list[dict]:
+    """The person's 5 p files that overlap a box (EPSG 3067)."""
+    return [f for f in own_files()["files"] if f["box"][0] < x1 and f["box"][2] > x0 and f["box"][1] < y1 and f["box"][3] > y0]

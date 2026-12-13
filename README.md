@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/chrissotraidis/dighouse/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/chrissotraidis/dighouse?label=release&color=8B5E3C"></a>
   <img alt="macOS 14 or later on Apple silicon" src="https://img.shields.io/badge/macOS%2014%2B-Apple%20silicon-0A84FF?logo=apple">
-  <img alt="68 tools over the Model Context Protocol" src="https://img.shields.io/badge/MCP-68%20tools-8B5E3C">
+  <img alt="70 tools over the Model Context Protocol" src="https://img.shields.io/badge/MCP-70%20tools-8B5E3C">
   <img alt="Free to use" src="https://img.shields.io/badge/price-free-30D158">
   <img alt="Site locations stay on your computer" src="https://img.shields.io/badge/site%20locations-stay%20on%20your%20computer-30D158">
   <img alt="No analytics" src="https://img.shields.io/badge/analytics-none-30D158">

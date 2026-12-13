@@ -1,6 +1,6 @@
 """Finland: the person's own folder of 5 p laser files, and the 0.5 p sheets already downloaded, listed by extent.
 
-The files here are made up and lie at sea, south-west of Åland (EPSG 3067), so no real place is named."""
+The files here are made up and lie in the open sea south of Utö (EPSG 3067), so no real place is named."""
 
 from pathlib import Path
 
@@ -35,6 +35,7 @@ def laz(path: Path, x0=SEA_E, y0=SEA_N, side=1000.0, count=5000, crs=True, north
 @pytest.fixture
 def home(monkeypatch, tmp_path):
     monkeypatch.setattr(system, "support_dir", lambda: tmp_path / "support")
+    monkeypatch.setenv("DIGHOUSE_CACHE", str(tmp_path / "cache"))   # each test its own download cache
     (tmp_path / "support").mkdir()
     return tmp_path
 
@@ -104,3 +105,73 @@ def test_downloaded_sheets_are_named_from_the_cache(home):
     assert [f["sheet"] for f in got] == ["L3344A3", "X4332H2"]
     assert all(f["kind"] == "0.5p" for f in got)
     assert got[0]["box"] == list(finland.sheet_bounds("L3344A3"))
+
+
+# ----------------------------------------------------------------- using them
+
+def lonlat_box(x0, y0, x1, y1):
+    from pyproj import Transformer
+    t = Transformer.from_crs(3067, 4326, always_xy=True)
+    (w, e), (s, n) = t.transform([x0, x1], [y0, y1])
+    return [w, s, e, n]
+
+
+@pytest.fixture
+def own(home):
+    """A 5 p file over the western half of a 200 m box, and the box in lon/lat."""
+    laz(home / "fivep" / "west.laz", side=100, count=50_000)
+    laz(home / "fivep" / "west2.laz", y0=SEA_N + 100, side=100, count=50_000)
+    finland.set_own_folder(str(home / "fivep"))
+    return lonlat_box(SEA_E + 5, SEA_N + 5, SEA_E + 195, SEA_N + 195)
+
+
+def test_own_5p_is_offered_first_where_it_overlaps(own):
+    rows = [r for r in sources.find_data(own) if r.get("id")]
+    assert rows[0]["id"] == "fi:own-5p"
+    assert 0.4 < rows[0]["covered_share"] < 0.6
+    far = lonlat_box(SEA_E + 5000, SEA_N + 5000, SEA_E + 5200, SEA_N + 5200)
+    assert all(r.get("id") != "fi:own-5p" for r in sources.find_data(far))
+
+
+def test_own_5p_is_filled_with_half(own, home, monkeypatch):
+    half = laz(home / "kapsi" / "L1111A1.laz", side=200, count=20_000)   # 0.5 p over the whole box
+    monkeypatch.setattr(finland, "laser_files", lambda dataset, *box: [{"url": "https://x/L1111A1.laz", "year": 2020}])
+    monkeypatch.setattr(sources, "_download", lambda url: half)
+    pts, info = sources.fetch_points("fi:own-5p", own)
+    assert info["densities"]["5p"] == ["west.laz", "west2.laz"] and info["densities"]["0.5p"] == ["L1111A1.laz"]
+    east = pts.x > SEA_E + 110
+    assert east.any() and (~east).sum() > 10 * east.sum()   # the dense half is the west
+
+
+def test_no_half_download_when_own_covers_all(own, monkeypatch):
+    monkeypatch.setattr(sources, "_download", lambda url: pytest.fail("downloaded 0.5 p under 5 p"))
+    inside = lonlat_box(SEA_E + 10, SEA_N + 10, SEA_E + 90, SEA_N + 190)
+    pts, info = sources.fetch_points("fi:own-5p", inside)
+    assert len(pts.x) > 1000 and info["densities"]["0.5p"] == []
+
+
+def test_own_5p_is_read_again_when_the_folder_changes(own, home):
+    inside = lonlat_box(SEA_E + 10, SEA_N + 10, SEA_E + 90, SEA_N + 90)
+    first, _ = sources.fetch_points("fi:own-5p", inside)
+    laz(home / "fivep" / "west.laz", side=100, count=10_000)
+    again, _ = sources.fetch_points("fi:own-5p", inside)
+    assert len(again.x) < len(first.x)
+
+
+def test_local_laser_tool_gives_rings_in_lonlat(own, monkeypatch):
+    from dighouse import server
+    got = server.finnish_local_laser()
+    assert len(got["five"]) == 2 and got["half"] == []
+    ring = got["five"][0]["ring"]
+    assert len(ring) == 5 and ring[0] == ring[-1]
+    assert 21 < ring[0][0] < 22 and 59 < ring[0][1] < 60   # open sea south of Utö
+
+
+def test_folder_tool_sets_reads_and_forgets(home):
+    from dighouse import server
+    laz(home / "fivep" / "a.laz")
+    assert server.finnish_laser_folder()["folder"] is None
+    got = server.finnish_laser_folder(str(home / "fivep"))
+    assert got["files"] == 1 and got["sheets"] == 1 and got["skipped"] == 0
+    assert server.finnish_laser_folder()["folder"] == str(home / "fivep")
+    assert server.finnish_laser_folder("-")["folder"] is None

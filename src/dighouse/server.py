@@ -515,6 +515,37 @@ def add_points(project: str, file: str) -> dict:
 
 
 @tool
+def finnish_laser_folder(folder: str = "") -> dict:
+    """The folder of the person's own MML 5 p laser files (Finland): read it with no folder, choose one by giving its
+    path, or forget it with "-". Any project that overlaps the files uses them (find_data offers fi:own-5p first),
+    with the open 0.5 p sheets for the rest."""
+    from . import finland
+    if folder == "-":
+        finland.set_own_folder(None)
+    elif folder:
+        finland.set_own_folder(folder)
+    listed = finland.own_files()
+    return {"folder": listed["folder"], "folder_missing": listed["folder_missing"], "files": len(listed["files"]),
+            "sheets": len({f["sheet"] for f in listed["files"]}), "skipped": listed["skipped"]}
+
+
+@tool
+def finnish_local_laser() -> dict:
+    """The Finnish laser files on this computer, for a map: "five", the person's own 5 p files, and "half", the open
+    0.5 p sheets already downloaded. Each has its sheet, file, density, year and its extent as a lon/lat ring."""
+    from pyproj import Transformer
+    from . import finland
+    to = Transformer.from_crs(finland.EPSG, 4326, always_xy=True)
+
+    def ring(f):
+        x0, y0, x1, y1 = f["box"]
+        lons, lats = to.transform([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0])
+        return {**f, "ring": [[round(a, 6), round(b, 6)] for a, b in zip(lons, lats)]}
+
+    return {"five": [ring(f) for f in finland.own_files()["files"]], "half": [ring(f) for f in finland.downloaded_files()]}
+
+
+@tool
 def import_terrain(project: str, file: str, name: str = "") -> dict:
     """Use the person's own data as a terrain: a ground model (GeoTIFF) or a point cloud (LAS or LAZ) on this Mac.
 
