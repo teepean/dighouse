@@ -34,6 +34,21 @@ public static class Ui
     static bool Fills(Control e) => e is Space || fills.TryGetValue(e, out _);
 
     /// Children left to right, a fixed gap apart, centred on one line unless they say otherwise.
+    /// A control taken out of the layout it was last placed in, so it can be placed in a new one. Screens keep some
+    /// controls between redraws (the command palette's list, Find a chat's spinner) and place them again in each new
+    /// layout; Avalonia refuses a control that still has a parent, in a panel at once and in a scroll area only when it
+    /// is next laid out. The helpers below free what they are given, so a kept control may be placed through them.
+    public static T Free<T>(T control) where T : Control?
+    {
+        switch (control?.Parent)
+        {
+            case Panel panel: panel.Children.Remove(control); break;
+            case Decorator box when box.Child == control: box.Child = null; break;
+            case ContentControl holder when holder.Content == control: holder.Content = null; break;
+        }
+        return control;
+    }
+
     public static Grid H(double spacing, params Control?[] children) => H(spacing, VerticalAlignment.Center, children);
 
     public static Grid H(double spacing, VerticalAlignment align, params Control?[] children)
@@ -46,7 +61,7 @@ public static class Ui
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = fill ? new GridLength(1, GridUnitType.Star) : GridLength.Auto, MinWidth = child is Space s ? s.Least : 0 });
             if (!child.IsSet(Layoutable.VerticalAlignmentProperty)) child.VerticalAlignment = align;
             Grid.SetColumn(child, grid.ColumnDefinitions.Count - 1);
-            grid.Children.Add(child);
+            grid.Children.Add(Free(child));
         }
         return grid;
     }
@@ -64,7 +79,7 @@ public static class Ui
             grid.RowDefinitions.Add(new RowDefinition { Height = fill ? new GridLength(1, GridUnitType.Star) : GridLength.Auto, MinHeight = child is Space s ? s.Least : 0 });
             if (!child.IsSet(Layoutable.HorizontalAlignmentProperty)) child.HorizontalAlignment = align;
             Grid.SetRow(child, grid.RowDefinitions.Count - 1);
-            grid.Children.Add(child);
+            grid.Children.Add(Free(child));
         }
         return grid;
     }
@@ -145,7 +160,7 @@ public static class Ui
     {
         return new Border
         {
-            Child = child, Background = fill, CornerRadius = new CornerRadius(radius), Padding = padding ?? new Thickness(0),
+            Child = Free(child), Background = fill, CornerRadius = new CornerRadius(radius), Padding = padding ?? new Thickness(0),
             BorderBrush = stroke, BorderThickness = new Thickness(stroke is null ? 0 : 1),
         };
     }
@@ -180,7 +195,7 @@ public static class Ui
     /// A page that scrolls up and down.
     public static ScrollViewer Scroll(Control content) => new()
     {
-        Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        Content = Free(content), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
     };
 }
 
@@ -383,6 +398,9 @@ public abstract class View : UserControl
 
     protected abstract Control Build();
 
+    /// The rule for a screen: a control kept between redraws is placed through the Ui helpers (H, V, Box, Scroll), which
+    /// take it out of its old place, and is filled in Build, not only once when it is made, since this fallback empties
+    /// the old layout down to its last control.
     /// Build again and show it. A part may keep a control and place it again in its new layout (Find a chat keeps its
     /// list), which Avalonia, as WinUI, refuses while the control is still in the old layout, when it is built or when
     /// it is shown: then the old layout lets go of its children and the part is built once more. A part that returns
@@ -391,7 +409,7 @@ public abstract class View : UserControl
     {
         var old = Content as Control;
         try { Content = Build(); }
-        catch (InvalidOperationException e) when (old is not null && e.Message.Contains("already has a visual parent"))
+        catch (InvalidOperationException e) when (old is not null && (e.Message.Contains("already has a visual parent") || e.Message.Contains("already has a parent")))
         {
             Content = null;
             Release(old);

@@ -133,4 +133,42 @@ public class UiTests
         view.Redraw();
         Assert.Equal(2, ((Grid)view.Content!).Children.Count);
     }
+
+    sealed class KeepingScrolled : View
+    {
+        // As the command palette (Ctrl+K): the kept list is placed only inside a scroll area, which Avalonia refuses
+        // late, in the layout pass, not while the layout is built.
+        readonly StackPanel kept = new();
+        protected override Control Build() => Ui.Scroll(kept);
+    }
+
+    sealed class KeepingBoxed : View
+    {
+        readonly StackPanel kept = new();
+        protected override Control Build() => Ui.Box(kept);
+    }
+
+    [AvaloniaFact]
+    public void AKeptControlCanBePlacedAgainInAScrollArea()
+    {
+        var view = new KeepingScrolled();
+        var window = new Window { Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        view.Redraw();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+    }
+
+    [AvaloniaFact]
+    public void AKeptControlCanBePlacedAgainInABox()
+    {
+        var view = new KeepingBoxed();
+        var window = new Window { Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        view.Redraw();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+    }
 }

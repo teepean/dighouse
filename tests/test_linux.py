@@ -1,7 +1,11 @@
 """Linux: Dighouse's own folders follow the XDG rules, and the words and fonts suit a Linux computer."""
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 from PIL import ImageFont
 
 from dighouse import system
@@ -45,5 +49,22 @@ def test_tests_never_make_projects_in_the_persons_folder(tmp_path):
     home = project.projects_home().resolve()
     assert home != (Path.home() / "Dighouse").resolve()
     started = Path(answers.start(tmp_path, "cahokia")["project"]).resolve()
-    assert home in started.parents
     assert (Path.home() / "Dighouse").resolve() not in started.parents
+    # Where the test folder counts as temporary (always on Linux) the project went to the tests' own projects folder;
+    # elsewhere it stayed in the test folder.
+    assert home in started.parents or tmp_path.resolve() in started.parents
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the Linux install script")
+def test_install_says_why_the_build_failed(tmp_path):
+    """dotnet prints its build errors on standard output: a failed build shows them, not only 'Building…'."""
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "dotnet").write_text("#!/bin/sh\necho 'Views/X.cs(3,1): error CS1002: ; expected'\nexit 1\n")
+    (fake / "dotnet").chmod(0o755)
+    script = Path(__file__).parents[1] / "linux" / "scripts" / "install.sh"
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "PREFIX": str(tmp_path / "prefix")}
+    run = subprocess.run(["sh", str(script)], env=env, capture_output=True, text=True)
+    assert run.returncode != 0
+    assert "error CS1002" in run.stdout + run.stderr
+    assert not (tmp_path / "prefix" / "share" / "dighouse-app").exists()

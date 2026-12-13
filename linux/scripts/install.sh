@@ -12,10 +12,19 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 prefix="${PREFIX:-$HOME/.local}"
 app="$prefix/share/dighouse-app"
 
-echo "Building Dighouse for Linux…"
-tmp="$(mktemp -d)"
+# The new copy is built beside where it goes (on the same disk, so putting it in place is a rename), which also
+# finds out before the build whether PREFIX can be written to.
+mkdir -p "$prefix/share" "$prefix/bin" "$prefix/share/applications" "$prefix/share/icons/hicolor/256x256/apps"
+tmp="$(mktemp -d "$prefix/share/.dighouse-app-new.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
-dotnet publish "$repo/linux/Dighouse.Linux" -c Release -r linux-x64 --self-contained -o "$tmp/publish" -v q -nologo >/dev/null
+
+echo "Building Dighouse for Linux…"
+# dotnet prints its errors on standard output: kept in a log, and shown when the build fails.
+if ! dotnet publish "$repo/linux/Dighouse.Linux" -c Release -r linux-x64 --self-contained -o "$tmp/publish" -v q -nologo >"$tmp/build.log" 2>&1; then
+    tail -n 30 "$tmp/build.log"
+    echo "The build failed; nothing was installed." >&2
+    exit 1
+fi
 
 # The tools beside the app: the app finds them at tools/ (Setup.ToolsSource) and prepares them on its first launch.
 mkdir -p "$tmp/publish/tools"
@@ -23,10 +32,15 @@ cp -r "$repo/src" "$tmp/publish/tools/src"
 find "$tmp/publish/tools/src" -name __pycache__ -type d -prune -exec rm -rf {} +
 cp "$repo/pyproject.toml" "$repo/uv.lock" "$repo/README.md" "$repo/skills/dighouse/SKILL.md" "$tmp/publish/tools/"
 
-# Put the new copy in place in one step: an old copy is moved aside first and removed once the new one is there.
-mkdir -p "$prefix/share" "$prefix/bin" "$prefix/share/applications" "$prefix/share/icons/hicolor/256x256/apps"
+# Put the new copy in place: an old copy is moved aside first, removed once the new one is there, and put back if the
+# new one could not be.
+rm -rf "$app.old"
 [ -d "$app" ] && mv "$app" "$app.old"
-mv "$tmp/publish" "$app"
+if ! mv "$tmp/publish" "$app"; then
+    [ -d "$app.old" ] && mv "$app.old" "$app"
+    echo "Dighouse could not be put in $app; the copy that was there is kept." >&2
+    exit 1
+fi
 rm -rf "$app.old"
 
 cat > "$prefix/bin/dighouse" <<LAUNCH
