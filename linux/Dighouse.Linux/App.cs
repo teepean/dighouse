@@ -260,6 +260,6 @@ public sealed class RootView : View
     {
         var app = App.State;
         Watch(app, nameof(AppState.Onboarded), nameof(AppState.ShowWelcome));
-        return new Border { Background = Theme.Bg, Child = !app.Onboarded || app.ShowWelcome ? new WelcomeView() : new Placeholder("The main window", "MainView.cs") };
+        return new Border { Background = Theme.Bg, Child = !app.Onboarded || app.ShowWelcome ? new WelcomeView() : new MainView() };
     }
 }
