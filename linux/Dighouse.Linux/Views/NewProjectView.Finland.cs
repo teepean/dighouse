@@ -37,6 +37,20 @@ public static class FinnishLidar
         return string.Join(" · ", parts);
     }
 
+    /// Run once something is ready: at once if it is, else the first time it says so, and then stop listening.
+    public static void WhenReady(System.ComponentModel.INotifyPropertyChanged source, string property, Func<bool> ready, Action run)
+    {
+        if (ready()) { run(); return; }
+        System.ComponentModel.PropertyChangedEventHandler? heard = null;
+        heard = (_, e) =>
+        {
+            if (e.PropertyName != property || !ready()) return;
+            source.PropertyChanged -= heard;
+            run();
+        };
+        source.PropertyChanged += heard;
+    }
+
     /// Ask the engine for the files on this computer; null when the tools are not ready or the call fails.
     public static async Task<JsonObject?> Load()
     {
@@ -53,8 +67,20 @@ public sealed partial class NewProjectView
         JsonObject? finnish;
         bool finnishOn = true;
 
+        bool finnishWaiting;
+
+        /// Ask for the files; when the engine's tools are not ready yet (just after the app starts), ask once they are.
         async Task LoadFinnish()
         {
+            var engine = Dighouse.App.State.Engine;
+            if (!engine.ToolsReady)
+            {
+                if (finnishWaiting) return;
+                finnishWaiting = true;
+                FinnishLidar.WhenReady(engine, nameof(Engine.ToolsReady), () => engine.ToolsReady,
+                    () => { finnishWaiting = false; Dispatcher.UIThread.Post(() => _ = LoadFinnish()); });
+                return;
+            }
             finnish = await FinnishLidar.Load();
             Later();
         }

@@ -384,17 +384,21 @@ def _fetch_own_finland(box: tuple[float, float, float, float]) -> tuple[Points, 
     own = finland.own_overlapping(*box)
     if not own:
         raise ValueError("None of the laser files in your folder covers this box. Check find_data for what does.")
-    covered = finland.covered_share([f["box"] for f in own], *box)
-    half = finland.laser_files("fi:mml-laser", *box) if covered < 0.999 else []
-    progress(0, len(own) + len(half))
+    progress(0, len(own))
 
     def read(path, year):
         chunks = _read_las(path, box)
         return (year, *(np.concatenate([c[i] for c in chunks]) if chunks else np.empty(0) for i in range(4)))
 
-    parts = [_counted(lambda f: read(Path(f["file"]), 9999), len(own) + len(half))(f) for f in own]
-    with ThreadPoolExecutor(2) as pool:  # Kapsi is a volunteer mirror: two downloads at a time
-        parts += list(pool.map(_counted(lambda f: read(_download(f["url"]), f["year"]), len(own) + len(half)), half))
+    parts = [_counted(lambda f: read(Path(f["file"]), 9999), len(own))(f) for f in own]
+    # Where the 5 p points are, not the boxes in their headers: a file clipped to a flight block has a box wider than
+    # its points. The open 0.5 p is fetched when 5 m cells of the box are left without any.
+    covered = _points_cover(parts, box)
+    half = finland.laser_files("fi:mml-laser", *box) if covered < 0.99 else []
+    if half:
+        progress(0, len(half))
+        with ThreadPoolExecutor(2) as pool:  # Kapsi is a volunteer mirror: two downloads at a time
+            parts += list(pool.map(_counted(lambda f: read(_download(f["url"]), f["year"]), len(half)), half))
     x, y, z, cls = finland.merge_flights([p for p in parts if len(p[1])])
     years = sorted({f["year"] for f in own if f["year"]} | {f["year"] for f in half})
     return Points(x, y, z.astype(np.float32), cls.astype(np.uint8), finland.EPSG), {
@@ -402,6 +406,19 @@ def _fetch_own_finland(box: tuple[float, float, float, float]) -> tuple[Points, 
         "densities": {"5p": [Path(f["file"]).name for f in own], "0.5p": [f["url"].rsplit("/", 1)[-1] for f in half]},
         "covered_by_own": round(covered, 3), "citation": FI_CITATION,
         "collected": "" if not years else str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}"}
+
+
+def _points_cover(parts: list[tuple], box: tuple[float, float, float, float], cell: float = 5.0) -> float:
+    """The share of a box's cells (`cell` metres) that hold at least one of the points."""
+    x0, y0, x1, y1 = box
+    nx, ny = max(1, int(np.ceil((x1 - x0) / cell))), max(1, int(np.ceil((y1 - y0) / cell)))
+    seen = np.zeros((ny, nx), bool)
+    for p in parts:
+        if len(p[1]):
+            ix = np.clip(((p[1] - x0) / cell).astype(np.int64), 0, nx - 1)
+            iy = np.clip(((p[2] - y0) / cell).astype(np.int64), 0, ny - 1)
+            seen[iy, ix] = True
+    return float(seen.mean())
 
 
 def _read_las(path: Path, box: tuple[float, float, float, float]):

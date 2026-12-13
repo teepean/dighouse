@@ -185,4 +185,27 @@ public class ScreensTests
         Assert.False(FinnishLidar.Any(null));
         Assert.True(FinnishLidar.Any(Json.ParseObject(LocalLaser)));
     }
+
+    sealed class Flag : Observable
+    {
+        bool on;
+        public bool On { get => on; set => Set(ref on, value); }
+    }
+
+    [Fact]
+    public void TheFinnishFilesAreAskedForOnceTheToolsAreReady()
+    {
+        // New project can open before the engine's tools are ready, just after the app starts: the map asks then.
+        var tools = new Flag();
+        var asked = 0;
+        FinnishLidar.WhenReady(tools, nameof(Flag.On), () => tools.On, () => asked++);
+        Assert.Equal(0, asked);
+        tools.On = true;
+        Assert.Equal(1, asked);
+        tools.On = false;
+        tools.On = true;
+        Assert.Equal(1, asked);   // once, then it lets go
+        FinnishLidar.WhenReady(tools, nameof(Flag.On), () => tools.On, () => asked++);
+        Assert.Equal(2, asked);   // already ready: at once
+    }
 }

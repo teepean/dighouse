@@ -253,6 +253,22 @@ def _on_the_grid(box: list[float]) -> bool:
     return -200_000 < box[0] and box[2] < 1_000_000
 
 
+# The grid the files are read in: ETRS-TM35FIN, and the UTM zone 35 grids it equals. Another grid (UTM 34, the old
+# KKJ zones) has numbers that can look Finnish, so a file in one is left out rather than placed kilometres off.
+FINNISH_GRIDS = {3067, 25835, 32635}
+
+
+def _horizontal_epsg(crs) -> int | None:
+    if crs is None:
+        return None
+    if crs.is_compound and crs.sub_crs_list:
+        crs = crs.sub_crs_list[0]
+    try:
+        return crs.to_epsg()
+    except Exception:
+        return None
+
+
 def _read_header(path: Path) -> dict | None:
     """A file's entry from its header alone, or None if it cannot be used (not LAS, no coordinate system, off the
     Finnish grid)."""
@@ -266,7 +282,7 @@ def _read_header(path: Path) -> dict | None:
             made = h.creation_date
     except Exception:  # a file that is not LAS or LAZ, or a broken one
         return None
-    if crs is None or not crs.is_projected or not _on_the_grid(box):
+    if _horizontal_epsg(crs) not in FINNISH_GRIDS or not _on_the_grid(box):
         return None
     area = max((box[2] - box[0]) * (box[3] - box[1]), 1.0)
     return {"kind": "5p", "file": str(path), "sheet": sheet_name((box[0] + box[2]) / 2, (box[1] + box[3]) / 2),

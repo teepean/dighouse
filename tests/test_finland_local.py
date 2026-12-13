@@ -13,17 +13,17 @@ from dighouse import finland, sources, system
 SEA_E, SEA_N = 200_000.0, 6_600_000.0
 
 
-def laz(path: Path, x0=SEA_E, y0=SEA_N, side=1000.0, count=5000, crs=True, north=None):
-    """A small LAZ file of `count` points over a square, with EPSG 3067 unless crs is False."""
+def laz(path: Path, x0=SEA_E, y0=SEA_N, side=1000.0, count=5000, crs=True, north=None, epsg=3067, width=None):
+    """A small LAZ file of `count` points over a square (or `width` by `side`), with EPSG 3067 unless told otherwise."""
     header = laspy.LasHeader(point_format=1, version="1.2")
     header.offsets = [x0, north or y0, 0]
     header.scales = [0.01, 0.01, 0.01]
     if crs:
         from pyproj import CRS
-        header.add_crs(CRS.from_epsg(3067))
+        header.add_crs(CRS.from_epsg(epsg))
     data = laspy.LasData(header)
     rng = np.random.default_rng(1)
-    data.x = x0 + rng.uniform(0, side, count)
+    data.x = x0 + rng.uniform(0, width or side, count)
     data.y = (north or y0) + rng.uniform(0, side, count)
     data.z = rng.uniform(0, 5, count)
     data.classification = np.full(count, 2, np.uint8)
@@ -175,3 +175,31 @@ def test_folder_tool_sets_reads_and_forgets(home):
     assert got["files"] == 1 and got["sheets"] == 1 and got["skipped"] == 0
     assert server.finnish_laser_folder()["folder"] == str(home / "fivep")
     assert server.finnish_laser_folder("-")["folder"] is None
+
+
+def test_files_in_another_grid_are_left_out(home):
+    """UTM 34 numbers can look like Finnish ones; read as EPSG 3067 they would land tens of kilometres off."""
+    laz(home / "fivep" / "utm34.laz", epsg=25834)
+    laz(home / "fivep" / "good.laz")
+    finland.set_own_folder(str(home / "fivep"))
+    listed = finland.own_files()
+    assert [Path(f["file"]).name for f in listed["files"]] == ["good.laz"] and listed["skipped"] == 1
+
+
+def test_a_file_whose_points_do_not_fill_its_box_is_filled_with_half(home, monkeypatch):
+    """The header's box can be wider than its points (a file clipped to a flight block): 0.5 p fills where it has none."""
+    path = home / "fivep" / "ragged.laz"
+    laz(path, side=200, width=100, count=100_000)          # points over the western half only
+    import laspy as lp
+    data = lp.read(path)                                    # one point at the far east stretches the header's box
+    data.x[0], data.y[0] = SEA_E + 199.5, SEA_N + 199.5
+    data.write(path)
+    finland.set_own_folder(str(home / "fivep"))
+    half = laz(home / "kapsi" / "L1111A1.laz", side=200, count=20_000)
+    monkeypatch.setattr(finland, "laser_files", lambda dataset, *box: [{"url": "https://x/L1111A1.laz", "year": 2020}])
+    monkeypatch.setattr(sources, "_download", lambda url: half)
+    box = lonlat_box(SEA_E + 20, SEA_N + 20, SEA_E + 180, SEA_N + 180)   # inside the header's box, even projected
+    assert finland.covered_share([finland.own_files()["files"][0]["box"]], *sources.project_bbox(box, 3067)) > 0.999
+    pts, info = sources.fetch_points("fi:own-5p", box)
+    assert info["densities"]["0.5p"] == ["L1111A1.laz"]
+    assert (pts.x > SEA_E + 120).sum() > 100
