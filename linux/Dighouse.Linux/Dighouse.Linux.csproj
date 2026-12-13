@@ -25,11 +25,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Dighouse.Linux.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\windows\Dighouse.Core\Dighouse.Core.csproj" />
   </ItemGroup>
 
   <!-- The same web pages as the Windows app (the New project map, Turn it in 3D), one copy for both. -->
   <ItemGroup>
+    <Content Include="..\..\app\Resources\tour\**" Link="tour\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\app\Resources\starts\**" Link="starts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="..\..\app\Resources\AppIcon-1024.png" Link="Assets\AppIcon.png" />
     <Content Include="..\..\windows\Dighouse.App\Web\**" Link="Web\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The colours, read at start as data: one copy for both apps, and tests/test_windows_parity.py checks it against the Mac. -->
     <Content Include="..\..\windows\Dighouse.App\Themes\Theme.xaml" Link="Themes\Theme.xaml" CopyToOutputDirectory="PreserveNewest" />

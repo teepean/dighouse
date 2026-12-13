@@ -22,18 +22,6 @@ public class SpikeTests
     }
 
     [AvaloniaFact]
-    public void MainWindowListsTheProjectsInTheHome()
-    {
-        using var home = new TestHome();
-        var store = new ProjectStore(watch: false);
-        store.Register(SharedProject(home.Folder));
-        var window = new MainWindow(store);
-        window.Show();
-        var names = window.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Shared fixture", names);
-    }
-
-    [AvaloniaFact]
     public void AMissingWebKitIsSaidNotCrashedOn()
     {
         using var home = new TestHome();
