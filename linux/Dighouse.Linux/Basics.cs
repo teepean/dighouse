@@ -93,3 +93,24 @@ public static class UpdateLine
             newer.file is not null ? new PlainButton("Update now", 12.5, Theme.Tan, () => _ = Updates.Shared.Download()) { IsEnabled = !Updates.Shared.Downloading }.Named("Update now") : null);
     }
 }
+
+/// The desktop's Trash, where a removed project goes (the Recycle Bin on Windows, the Trash on the Mac). Linux:
+/// "gio trash", which follows the freedesktop trash rules every file manager reads.
+public static class Trash
+{
+    /// Runs gio with these arguments and gives its exit code. Tests stand in for it.
+    public static Func<string[], int> Run = args =>
+    {
+        try
+        {
+            using var gio = Process.Start(new ProcessStartInfo("gio", args) { UseShellExecute = false, RedirectStandardError = true });
+            if (gio is null) return -1;
+            gio.WaitForExit();
+            return gio.ExitCode;
+        }
+        catch (System.ComponentModel.Win32Exception) { return -1; }
+    };
+
+    /// Move a file or folder to the Trash. False when it could not be moved.
+    public static bool Move(string path) => Run(["trash", path]) == 0;
+}

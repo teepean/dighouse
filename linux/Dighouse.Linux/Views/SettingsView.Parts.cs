@@ -201,7 +201,7 @@ public sealed class StorageSettings : View
                 new SecondaryButton("Show", action: () => Dighouse.App.Reveal(item.path)).Tip("Show the project's folder in the file manager").Named($"Show {name}"),
                 new SecondaryButton("Recycle…", action: () => { asking = item.path; Later(); }) { IsEnabled = asking != item.path }.Named($"Recycle {name}")).Margin(0, 6));
             if (asking == item.path && project is not null)
-                rows.Add(Confirm($"Move {project.Name} to the Recycle Bin? Its finds and your decisions go with it. Emptying the Recycle Bin frees the space.", "Move to the Recycle Bin", () => Recycle(project)));
+                rows.Add(Confirm($"Move {project.Name} to the Trash? Its finds and your decisions go with it. Emptying the Trash frees the space.", "Move to the Trash", () => Recycle(project)));
         }
         if (!all && use.ByProject.Count > shown.Count) rows.Add(new PlainButton($"Show all {use.ByProject.Count}", 12.5, Theme.Tan, () => { all = true; Later(); }).Left().Margin(0, 6));
         return Ui.V(0, rows.ToArray()).Margin(36, 0, 14, 8);   // aligns under the part's name
@@ -222,7 +222,7 @@ public sealed class StorageSettings : View
         Later();
     }
 
-    /// Move a project's folder to the Recycle Bin and take it off the list. The Mac moves it to the Trash. Raw points it
+    /// Move a project's folder to the Trash and take it off the list. The Mac moves it to the Trash. Raw points it
     /// shared with the downloads are then held by no project, and show under that part.
     void Recycle(ProjectRef project)
     {
@@ -230,9 +230,10 @@ public sealed class StorageSettings : View
         if (App.Store.Current?.Path == project.Path) App.GoHome();
         try
         {
-            Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(project.Path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+            // Linux: the desktop's Trash (gio trash); Windows' Recycle Bin call is Windows only.
+            if (!Trash.Move(project.Path)) throw new IOException("the Trash did not take it.");
             App.Store.Remove(project);
-            note = $"{project.Name} is in the Recycle Bin.";
+            note = $"{project.Name} is in the Trash.";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException) { note = $"{project.Name} could not be moved: {e.Message}"; }
         Measure();

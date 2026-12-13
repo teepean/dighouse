@@ -72,6 +72,7 @@ WORDS = [
     (r"In PowerShell, type", "In a terminal, type"),
     (r"\bPowerShell\b", "a terminal"),
     (r"File Explorer", "the file manager"),
+    (r"the Recycle Bin", "the Trash"),
 ]
 
 
