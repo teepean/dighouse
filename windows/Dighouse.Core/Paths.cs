@@ -11,12 +11,20 @@ public static class Paths
 
     static string Made(string dir) { try { Directory.CreateDirectory(dir); } catch (IOException) { } return dir; }
 
-    /// Dighouse's own folder: %LOCALAPPDATA%\Dighouse, where the Mac has ~/Library/Application Support/Dighouse.
-    public static string Support => Made(Path.Combine(
+    /// Dighouse's own folder: %LOCALAPPDATA%\Dighouse, where the Mac has ~/Library/Application Support/Dighouse and Linux
+    /// $XDG_DATA_HOME/dighouse (~/.local/share/dighouse), the folder the tools use there too.
+    public static string Support => Made(OperatingSystem.IsLinux() ? LinuxSupport : Path.Combine(
         Environment.GetEnvironmentVariable("DIGHOUSE_HOME") is { Length: > 0 }
             ? Path.Combine(Home, "AppData", "Local")
             : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Dighouse"));
+
+    /// Linux: inside the home DIGHOUSE_HOME gives, so a first run can be tried without the real one; else XDG's data folder.
+    static string LinuxSupport => Path.Combine(
+        Environment.GetEnvironmentVariable("DIGHOUSE_HOME") is not { Length: > 0 }
+        && Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } xdg && Path.IsPathRooted(xdg)
+            ? xdg : Path.Combine(Home, ".local", "share"),
+        "dighouse");
 
     /// Where chats that belong to no project run.
     public static string General => Made(Path.Combine(Support, "General"));

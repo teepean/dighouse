@@ -63,12 +63,22 @@ public class PathsTests
     public void DighousesFoldersAreInsideTheHomeItIsGiven()
     {
         using var home = new Home();
-        Assert.Equal(Path.Combine(home.Folder, "AppData", "Local", "Dighouse"), Paths.Support);
         Assert.Equal(Path.Combine(home.Folder, "Dighouse"), Paths.ProjectsHome);
         Assert.Equal(Path.Combine(home.Folder, "GitHub"), Paths.GithubHome);
         Assert.Equal("There is no GitHub folder in your home folder.", Paths.GithubProblem);
-        Assert.Equal(@"~\Dighouse\hill", Paths.Short(Path.Combine(home.Folder, "Dighouse", "hill")));
-        Assert.Equal(@"D:\elsewhere", Paths.Short(@"D:\elsewhere"));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(Path.Combine(home.Folder, "AppData", "Local", "Dighouse"), Paths.Support);
+            Assert.Equal(@"~\Dighouse\hill", Paths.Short(Path.Combine(home.Folder, "Dighouse", "hill")));
+            Assert.Equal(@"D:\elsewhere", Paths.Short(@"D:\elsewhere"));
+        }
+        else
+        {
+            // Linux: the XDG data folder, as the tools use (system.support_dir), inside the home it is given.
+            Assert.Equal(Path.Combine(home.Folder, ".local", "share", "dighouse"), Paths.Support);
+            Assert.Equal("~/Dighouse/hill", Paths.Short(Path.Combine(home.Folder, "Dighouse", "hill")));
+            Assert.Equal("/elsewhere", Paths.Short("/elsewhere"));
+        }
     }
 
     [Fact]
