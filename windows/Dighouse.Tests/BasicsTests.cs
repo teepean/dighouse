@@ -43,7 +43,7 @@ public class BasicsTests
         var linked = Path.Combine(project, "data", "points.npz");
         // A project's points are a second link to the cache's copy. Where the drive has no links (D: on Chris's PC),
         // the file is copied and the test says less.
-        var links = CreateHardLink(linked, held, IntPtr.Zero);
+        var links = OperatingSystem.IsWindows() ? CreateHardLink(linked, held, IntPtr.Zero) : link(held, linked) == 0;
         if (!links) File.Copy(held, linked);
         var use = DiskUse.Measure([project]);
         Assert.Equal(1000, use.Projects);
@@ -83,4 +83,7 @@ public class BasicsTests
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern bool CreateHardLink(string link, string existing, IntPtr security);
+
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    static extern int link(string existing, string link);
 }
