@@ -69,4 +69,12 @@ public class LinuxPathsTests
         }
         finally { (Native.Stat, Native.Statx) = (stat, statx); }
     }
+
+    [Fact]
+    public void TheArmCheckIsWindowsOnly()
+    {
+        // Asked when the tools are prepared: on Linux it is not a question for Windows (kernel32), and must not throw.
+        if (!OperatingSystem.IsLinux()) return;
+        Assert.False(Setup.OnArm);
+    }
 }

@@ -293,6 +293,7 @@ public sealed class Setup : Observable
     {
         get
         {
+            if (!OperatingSystem.IsWindows()) return false;   // a question for Windows only; on Linux the tools run natively
             try { return IsWow64Process2(System.Diagnostics.Process.GetCurrentProcess().Handle, out _, out var native) && native == 0xAA64; }
             catch (EntryPointNotFoundException) { return false; }
         }
