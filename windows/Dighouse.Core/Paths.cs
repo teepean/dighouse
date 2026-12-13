@@ -30,7 +30,14 @@ public static class Paths
     public static string General => Made(Path.Combine(Support, "General"));
 
     /// Downloaded lidar, where the Mac has ~/.cache/dighouse. The tools are told of it (DIGHOUSE_CACHE).
-    public static string Cache => Path.Combine(Support, "cache");
+    public static string Cache => OperatingSystem.IsLinux() ? LinuxCache : Path.Combine(Support, "cache");
+
+    /// Linux: the tools' own cache (system.cache_dir), so a person who also runs them from Claude Code keeps one copy.
+    static string LinuxCache => Path.Combine(
+        Environment.GetEnvironmentVariable("DIGHOUSE_HOME") is not { Length: > 0 }
+        && Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } xdg && Path.IsPathRooted(xdg)
+            ? xdg : Path.Combine(Home, ".cache"),
+        "dighouse");
 
     /// Free keys for open data services, where the tools look for them (DIGHOUSE_KEYS).
     public static string Keys => Path.Combine(Support, "keys.json");

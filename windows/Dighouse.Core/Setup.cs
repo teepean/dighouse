@@ -180,6 +180,12 @@ public sealed class Setup : Observable
     /// Download OpenAI's Codex engine from its GitHub releases into Dighouse's own folder, for a PC that has none.
     public async Task InstallEngine()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            // Its releases for Linux come as other archives; until Dighouse reads them, the person installs Codex.
+            EngineProblem = "Dighouse cannot install Codex on Linux yet. Install it yourself (npm i -g @openai/codex), then check again.";
+            return;
+        }
         EngineBusy = true;
         EngineProblem = null;
         EngineProgress = 0;
@@ -214,6 +220,11 @@ public sealed class Setup : Observable
     /// Download uv from its GitHub releases into Dighouse's own folder.
     public async Task InstallUv()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            UvProblem = "Dighouse cannot install uv on Linux yet. Install it with your package manager or from https://docs.astral.sh/uv/, then check again.";
+            return;
+        }
         UvBusy = true;
         UvProblem = null;
         var asset = $"uv-{Arch}-pc-windows-msvc.zip";

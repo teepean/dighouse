@@ -231,14 +231,15 @@ public sealed class ProjectStore : Observable
             // struct statx is the same on every processor: the mask at 0, the birth time's seconds at 80, nanoseconds at 88.
             var record = new byte[256];
             const int AtCurrentFolder = -100, BirthTime = 0x800;
-            if (statx(AtCurrentFolder, path, 0, BirthTime, record) == 0 && (BitConverter.ToUInt32(record, 0) & BirthTime) != 0)
-                return DateTime.UnixEpoch.AddSeconds(BitConverter.ToInt64(record, 80)).AddTicks(BitConverter.ToUInt32(record, 88) / 100);
+            try
+            {
+                if (Native.Statx(AtCurrentFolder, path, 0, BirthTime, record) == 0 && (BitConverter.ToUInt32(record, 0) & BirthTime) != 0)
+                    return DateTime.UnixEpoch.AddSeconds(BitConverter.ToInt64(record, 80)).AddTicks(BitConverter.ToUInt32(record, 88) / 100);
+            }
+            catch (Exception e) when (Native.Missing(e)) { }
         }
         return File.GetCreationTimeUtc(path);
     }
-
-    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
-    static extern int statx(int folder, string path, int flags, uint mask, byte[] record);
 
     /// Add a project folder to the list without opening it.
     public void Register(string path)

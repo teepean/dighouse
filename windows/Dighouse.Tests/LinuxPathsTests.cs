@@ -25,4 +25,48 @@ public class LinuxPathsTests
         Assert.Equal(file, setup.Claude);
         Assert.Equal("2.1.0 (Claude Code)", setup.ClaudeVersion);
     }
+
+    [Fact]
+    public void TheCacheIsTheToolsCacheOnLinux()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var home = new Home();
+        home.Set("XDG_CACHE_HOME", null);
+        Assert.Equal(Path.Combine(home.Folder, ".cache", "dighouse"), Paths.Cache);   // the tools' system.cache_dir()
+        home.Set("DIGHOUSE_HOME", null);
+        home.Set("XDG_CACHE_HOME", "/x/c");
+        Assert.Equal("/x/c/dighouse", Paths.Cache);
+    }
+
+    [Fact]
+    public async Task InstallingTheEngineOnLinuxSaysItCannotYet()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var home = new Home();
+        var setup = new Setup();
+        await setup.InstallEngine();
+        Assert.Equal("Dighouse cannot install Codex on Linux yet. Install it yourself (npm i -g @openai/codex), then check again.", setup.EngineProblem);
+        await setup.InstallUv();
+        Assert.Equal("Dighouse cannot install uv on Linux yet. Install it with your package manager or from https://docs.astral.sh/uv/, then check again.", setup.UvProblem);
+        Assert.False(Directory.Exists(Path.Combine(Paths.Support, "bin.new")));
+        Assert.False(setup.EngineBusy || setup.UvBusy);
+    }
+
+    [Fact]
+    public void AnOlderCLibraryWithoutStatFallsBack()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var home = new Home();
+        var file = home.File("a.txt", "x");
+        var (stat, statx) = (Native.Stat, Native.Statx);
+        Native.Stat = (_, _) => throw new EntryPointNotFoundException("stat");     // glibc before 2.33
+        Native.Statx = (_, _, _, _, _) => throw new EntryPointNotFoundException("statx");   // glibc before 2.28
+        try
+        {
+            Assert.Equal(1, DiskUse.Measure([home.Folder]).Projects);
+            var store = new ProjectStore(watch: false);
+            store.AdoptNew();   // reads birth times: falls back to .NET's, does not throw
+        }
+        finally { (Native.Stat, Native.Statx) = (stat, statx); }
+    }
 }

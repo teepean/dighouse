@@ -199,15 +199,13 @@ public sealed class DiskUse
     static (string id, uint links)? UnixIdentity(string path)
     {
         var record = new byte[256];
-        if (stat(path, record) != 0) return null;
+        try { if (Native.Stat(path, record) != 0) return null; }
+        catch (Exception e) when (Native.Missing(e)) { return null; }
         var device = BitConverter.ToUInt64(record, 0);
         var inode = BitConverter.ToUInt64(record, 8);
         var links = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? BitConverter.ToUInt32(record, 20) : (uint)BitConverter.ToUInt64(record, 16);
         return ($"{device}:{inode}", links);
     }
-
-    [DllImport("libc", SetLastError = true)]
-    static extern int stat(string path, byte[] record);
 
     static IEnumerable<string> Files(string root)
     {
