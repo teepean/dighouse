@@ -23,16 +23,28 @@ public sealed class WebPage : Panel
     /// Why the page cannot be shown, or null when the web view started.
     public string? Problem { get; }
 
+    /// Whether WebKitGTK can be loaded at all. Tests stand in a missing one.
+    public static Func<bool> WebKitPresent = () =>
+        System.Runtime.InteropServices.NativeLibrary.TryLoad("libwebkit2gtk-4.1.so.0", out _);
+
     public WebPage(string page)
     {
-        if (Environment.GetEnvironmentVariable("DIGHOUSE_NO_WEBVIEW") == "1")
+        string root;
+        try
         {
+            if (Environment.GetEnvironmentVariable("DIGHOUSE_NO_WEBVIEW") == "1" || !WebKitPresent()) throw new InvalidOperationException("no WebKitGTK");
+            root = LocalPages.Start();
+            web = new NativeWebView();
+        }
+        catch (Exception e) when (e is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException
+                                  or System.Net.HttpListenerException or System.Net.Sockets.SocketException)
+        {
+            // The rest of the app goes on without the page, and says why.
+            web = null;
             Problem = "The map and 3D views need WebKitGTK, which did not start.";
             Children.Add(new TextBlock { Text = Problem, Margin = new(16), TextWrapping = Avalonia.Media.TextWrapping.Wrap });
             return;
         }
-        var root = LocalPages.Start();
-        web = new NativeWebView();
         web.NavigationStarted += (_, e) => { if (e.Request is { } uri && !uri.ToString().StartsWith(root)) e.Cancel = true; };
         web.WebMessageReceived += (_, e) => { if (Json.ParseObject(e.Body) is { } message) Heard?.Invoke(message); };
         web.NavigationCompleted += async (_, _) =>

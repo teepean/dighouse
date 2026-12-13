@@ -16,7 +16,10 @@ Tried on CachyOS (Arch), KDE Plasma on Wayland, an NVIDIA RTX 3090 (and an AMD i
   The app turns it off at start (`WEBKIT_DISABLE_DMABUF_RENDERER=1`, through libc's setenv, since .NET's own
   SetEnvironmentVariable does not reach native code on Linux) unless the person has set it.
 - **Wayland:** the app runs through XWayland, which every mainstream Wayland desktop provides. Avalonia's own Wayland
-  backend was not needed.
+  backend was not needed. **Without XWayland the app does not open** (tried with DISPLAY unset: "XOpenDisplay failed").
+- **No WebKitGTK:** the app checks that `libwebkit2gtk-4.1.so.0` loads before it makes a web view; if it does not, or the
+  view or its page server fails to start, the page says "The map and 3D views need WebKitGTK, which did not start." and
+  the rest of the app goes on.
 
 Not tried, since the first candidate worked: WebViewControl-Avalonia (its newer releases dropped the bundled Chromium
 for the system's web view, which on Linux is WebKitGTK anyway), and opening the pages in the system browser.

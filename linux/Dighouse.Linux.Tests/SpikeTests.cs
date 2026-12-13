@@ -34,6 +34,21 @@ public class SpikeTests
     }
 
     [AvaloniaFact]
+    public void AMissingWebKitIsSaidNotCrashedOn()
+    {
+        using var home = new TestHome();
+        var before = Controls.WebPage.WebKitPresent;
+        Controls.WebPage.WebKitPresent = () => false;   // as on a system without libwebkit2gtk-4.1
+        try
+        {
+            var page = new Controls.WebPage("relief3d.html");
+            new Window { Content = page }.Show();
+            Assert.Equal("The map and 3D views need WebKitGTK, which did not start.", page.Problem);
+        }
+        finally { Controls.WebPage.WebKitPresent = before; }
+    }
+
+    [AvaloniaFact]
     public void AWebViewThatCannotStartSaysSo()
     {
         using var home = new TestHome();
