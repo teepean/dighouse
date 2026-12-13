@@ -1,0 +1,85 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+
+namespace Dighouse.Linux.Tests;
+
+/// Every screen opens on the shared test project (tests/fixtures/shared/project: nine finds, a terrain, notes), shows
+/// its content and survives a redraw. After the screens of windows/Dighouse.UITests.
+public class ScreensTests
+{
+    static List<string> Words(Control c) => c.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").Where(t => t.Length > 0).ToList();
+
+    static (Window window, AppState app) Open(Func<Control> screen, bool project = true)
+    {
+        Settings.Shared.Set("onboarded", true);
+        var app = App.State = new AppState(watch: false);
+        if (project)
+        {
+            var from = Path.Combine(Repo.Root, "tests", "fixtures", "shared", "project");
+            var to = Path.Combine(Paths.ProjectsHome, "shared");
+            foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(to, Path.GetRelativePath(from, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target);
+            }
+            app.Store.Register(to);
+            app.Store.Open(app.Store.Projects.Single());
+        }
+        var window = new Window { Content = screen(), Width = 1380, Height = 880 };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return (window, app);
+    }
+
+    static void Shows(Window window, params string[] words)
+    {
+        var shown = Words(window);
+        Assert.NotEmpty(shown);
+        foreach (var w in words) Assert.Contains(shown, s => s.Contains(w));
+    }
+
+    [AvaloniaFact] public void Home() { using var h = new TestHome(); Shows(Open(() => new HomeView(), project: false).window); }
+    [AvaloniaFact] public void NewProject() { using var h = new TestHome(); var (w, a) = Open(() => new NewProjectView(App.State.DraftProject), project: false); Shows(w); }
+    [AvaloniaFact] public void Chat() { using var h = new TestHome(); Shows(Open(() => new ChatView(), project: false).window); }
+    [AvaloniaFact] public void Toolbox() { using var h = new TestHome(); Shows(Open(() => new ToolboxView(), project: false).window); }
+    [AvaloniaFact] public void CommandPalette() { using var h = new TestHome(); Shows(Open(() => new CommandPalette()).window, "Shared fixture"); }
+    [AvaloniaFact] public void FindChat() { using var h = new TestHome(); Shows(Open(() => new FindChatSheet()).window); }
+    [AvaloniaFact] public void BlindTestPicker() { using var h = new TestHome(); Shows(Open(() => new TestPicker(), project: false).window); }
+    [AvaloniaFact] public void Decide() { using var h = new TestHome(); Shows(Open(() => new DecideView()).window); }
+
+    [AvaloniaFact]
+    public void EveryTabOfTheProject()
+    {
+        using var h = new TestHome();
+        var (window, app) = Open(() => new ProjectSplit());
+        foreach (var tab in Enum.GetValues<WorkTab>())
+        {
+            app.Tab = tab;
+            Dispatcher.UIThread.RunJobs();
+            Shows(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public void DecidesKeysWorkAsOnWindows()
+    {
+        // S skips, the left arrow goes back, and 1 to 9 draw the close view another way: pressed as keys on the window.
+        using var h = new TestHome();
+        var (w, _) = Open(() => new DecideView());
+        Assert.Contains("1 of 5", Words(w));
+        var caption = Words(w).First(t => t.StartsWith("Shading and local relief"));
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.S, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("2 of 5", Words(w));
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.ArrowLeft, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("1 of 5", Words(w));
+        w.KeyPressQwerty(Avalonia.Input.PhysicalKey.Digit3, Avalonia.Input.RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain(caption, Words(w));   // the close view is drawn as sky view now
+    }
+}
