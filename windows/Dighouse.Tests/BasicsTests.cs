@@ -9,9 +9,12 @@ public class BasicsTests
         var assets = System.Text.Json.Nodes.JsonNode.Parse("""
             [{"name": "Dighouse-0.3.0.dmg", "browser_download_url": "https://example.org/Dighouse-0.3.0.dmg"},
              {"name": "DighouseApp-0.3.0-full.nupkg", "browser_download_url": "https://example.org/DighouseApp-0.3.0-full.nupkg"},
-             {"name": "DighouseApp-win-Setup.exe", "browser_download_url": "https://example.org/DighouseApp-win-Setup.exe"}]
+             {"name": "DighouseApp-win-Setup.exe", "browser_download_url": "https://example.org/DighouseApp-win-Setup.exe"},
+             {"name": "DighouseApp-linux-x64.AppImage", "browser_download_url": "https://example.org/DighouseApp-linux-x64.AppImage"}]
             """) as System.Text.Json.Nodes.JsonArray;
-        Assert.Equal("https://example.org/DighouseApp-win-Setup.exe", Updates.SetupFile(assets));
+        // Each system is offered its own file: the installer on Windows, the AppImage on Linux.
+        Assert.Equal(OperatingSystem.IsWindows() ? "https://example.org/DighouseApp-win-Setup.exe" : "https://example.org/DighouseApp-linux-x64.AppImage",
+                     Updates.SetupFile(assets));
         Assert.Null(Updates.SetupFile(new System.Text.Json.Nodes.JsonArray(assets![0]!.DeepClone())));
         Assert.Null(Updates.SetupFile(null));
     }
