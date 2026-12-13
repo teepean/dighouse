@@ -19,6 +19,7 @@ from __future__ import annotations
 import gzip
 import json
 import math
+import re
 from pathlib import Path
 
 EPSG = 3067
@@ -203,4 +204,116 @@ def laser_choices(x0: float, y0: float, x1: float, y1: float) -> list[dict]:
     index = laser_index()
     again = sorted({f["year"] for s in newest for f in index[s] if len(index[s]) > 1}, reverse=True)
     out += [describe(f"fi:mml-laser:{y}", _flights(f"fi:mml-laser:{y}", *box)) for y in again]
+    return out
+
+
+# --------------------------------------------------------------- laser files on this computer
+
+# MML sells laser points at 5 per square metre, as files: a person keeps them in one folder, chosen once, and every
+# project that overlaps them uses them. Each file is known by the extent in its own header, so a renamed file still
+# counts. The open 0.5 p sheets Dighouse has downloaded are listed from its download cache by their sheet names.
+
+_SHEET = re.compile(r"^[K-X]\d{4}[A-H][1-4]$")
+
+
+def _settings_file() -> Path:
+    from . import system
+    return system.support_dir() / "finland.json"
+
+
+def own_folder() -> Path | None:
+    """The folder of the person's own 5 p laser files, if one was chosen."""
+    try:
+        folder = json.loads(_settings_file().read_text()).get("laser_folder")
+    except (OSError, ValueError):
+        return None
+    return Path(folder) if folder else None
+
+
+def set_own_folder(folder: str | None) -> None:
+    """Choose the folder of 5 p files, or forget it (None)."""
+    f = _settings_file()
+    try:
+        settings = json.loads(f.read_text())
+    except (OSError, ValueError):
+        settings = {}
+    if folder:
+        settings["laser_folder"] = str(Path(folder).expanduser())
+    else:
+        settings.pop("laser_folder", None)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(settings, indent=1))
+
+
+def _on_the_grid(box: list[float]) -> bool:
+    try:
+        sheet_name((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+    except ValueError:
+        return False
+    return -200_000 < box[0] and box[2] < 1_000_000
+
+
+def _read_header(path: Path) -> dict | None:
+    """A file's entry from its header alone, or None if it cannot be used (not LAS, no coordinate system, off the
+    Finnish grid)."""
+    import laspy
+    try:
+        with laspy.open(path) as reader:
+            h = reader.header
+            crs = h.parse_crs()
+            box = [float(h.x_min), float(h.y_min), float(h.x_max), float(h.y_max)]
+            count = int(h.point_count)
+            made = h.creation_date
+    except Exception:  # a file that is not LAS or LAZ, or a broken one
+        return None
+    if crs is None or not crs.is_projected or not _on_the_grid(box):
+        return None
+    area = max((box[2] - box[0]) * (box[3] - box[1]), 1.0)
+    return {"kind": "5p", "file": str(path), "sheet": sheet_name((box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+            "box": box, "points_per_m2": round(count / area, 2), "year": made.year if made else None}
+
+
+def own_files() -> dict:
+    """The person's 5 p files: each with its sheet, extent (EPSG 3067), density and year. Headers are read once and
+    kept by path, size and time in the cache, so a large folder is listed quickly the next time."""
+    from . import sources
+    folder = own_folder()
+    out = {"folder": str(folder) if folder else None, "folder_missing": False, "files": [], "skipped": 0}
+    if folder is None:
+        return out
+    if not folder.is_dir():
+        out["folder_missing"] = True
+        return out
+    index_file = sources.cache_dir() / "finland-own.json"
+    try:
+        index = json.loads(index_file.read_text())
+    except (OSError, ValueError):
+        index = {}
+    fresh = {}
+    for path in sorted(p for p in folder.rglob("*") if p.suffix.lower() in (".las", ".laz") and p.is_file()):
+        st = path.stat()
+        known = index.get(str(path))
+        if known and known["size"] == st.st_size and known["mtime"] == st.st_mtime:
+            entry = known["entry"]
+        else:
+            entry = _read_header(path)
+        fresh[str(path)] = {"size": st.st_size, "mtime": st.st_mtime, "entry": entry}
+        if entry is None:
+            out["skipped"] += 1
+        else:
+            out["files"].append(entry)
+    index_file.parent.mkdir(parents=True, exist_ok=True)
+    index_file.write_text(json.dumps(fresh))
+    return out
+
+
+def downloaded_files() -> list[dict]:
+    """The open 0.5 p sheets in Dighouse's download cache, each with its sheet's extent."""
+    from . import sources
+    out = []
+    for path in sorted((sources.cache_dir() / "files").glob("*/*")):
+        name = path.stem.upper()
+        if path.suffix.lower() in (".las", ".laz") and _SHEET.match(name):
+            out.append({"kind": "0.5p", "file": str(path), "sheet": name, "box": list(sheet_bounds(name)),
+                        "points_per_m2": None, "year": None})
     return out
