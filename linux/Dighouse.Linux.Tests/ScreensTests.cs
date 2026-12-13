@@ -113,4 +113,41 @@ public class ScreensTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(app.Reviewing);
     }
+
+    [AvaloniaFact]
+    public void SettingsShowTheFinnishFolder()
+    {
+        using var h = new TestHome();
+        var asked = new List<string>();
+        FinnishLidarSettings.Ask = folder =>
+        {
+            asked.Add(folder);
+            return Task.FromResult("""{"folder": "/data/5p", "folder_missing": false, "files": 12, "sheets": 4, "skipped": 1}""");
+        };
+        try
+        {
+            var (w, _) = Open(() => new FinnishLidarSettings());
+            for (var i = 0; i < 50 && !Words(w).Contains("12 files on 4 sheets"); i++) { Thread.Sleep(20); Dispatcher.UIThread.RunJobs(); }
+            var words = Words(w);
+            Assert.Contains("Finnish lidar", words);
+            Assert.Contains("12 files on 4 sheets · 1 could not be read", words);
+            Assert.Contains("Forget", words);
+            Assert.Equal([""], asked);
+        }
+        finally { FinnishLidarSettings.Ask = null; }
+    }
+
+    [AvaloniaFact]
+    public void SettingsSayWhenTheFinnishFolderIsGone()
+    {
+        using var h = new TestHome();
+        FinnishLidarSettings.Ask = _ => Task.FromResult("""{"folder": "/data/5p", "folder_missing": true, "files": 0, "sheets": 0, "skipped": 0}""");
+        try
+        {
+            var (w, _) = Open(() => new FinnishLidarSettings());
+            for (var i = 0; i < 50 && !Words(w).Contains("not there"); i++) { Thread.Sleep(20); Dispatcher.UIThread.RunJobs(); }
+            Assert.Contains("The folder is not there any more", Words(w));
+        }
+        finally { FinnishLidarSettings.Ask = null; }
+    }
 }

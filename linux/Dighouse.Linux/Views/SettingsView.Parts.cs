@@ -10,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using System.Text.Json.Nodes;
 namespace Dighouse;
 
 /// Claude, beside ChatGPT: what a Claude plan does here, and one press for each. Second opinions run on the Claude plan
@@ -552,5 +553,66 @@ public sealed class LocalVision : View
         return Pieces.Panel(Ui.V(8, Ui.Text("Local vision model", 15, Ui.Semibold), Ui.Text("Optional · Ollama, LM Studio or MLX", 13),
             Ui.Text("Runs bulk tile screening and second opinions on this computer with zero API spend and zero account risk.", 12.5, color: Theme.Dim, wrap: true),
             url, model, actions, status).Margin(14));
+    }
+}
+
+/// Finland: the folder of the person's own MML 5 p laser files. The engine keeps it (finland.json in Dighouse's own
+/// folder) and uses the files in every project that overlaps them; this part chooses it and says what is in it.
+public sealed class FinnishLidarSettings : View
+{
+    /// Asks the engine's finnish_laser_folder tool: "" reads, a path chooses, "-" forgets. Tests put a stand-in here.
+    public static Func<string, Task<string>>? Ask;
+    /// Raised when the folder is chosen or forgotten, so the New project map can draw the files again.
+    public static event Action? Changed;
+
+    JsonObject? state;
+    string? problem;
+    bool asked, busy;
+
+    static Task<string> Call(string folder) =>
+        Ask is { } ask ? ask(folder) : Dighouse.App.State.Engine.CallTool("finnish_laser_folder", new JsonObject { ["folder"] = folder });
+
+    async Task Load(string folder)
+    {
+        busy = true;
+        Later();
+        try { (state, problem) = (Json.ParseObject(await Call(folder)), null); }
+        catch (Exception e) when (e is EngineError or InvalidOperationException) { problem = e.Message; }
+        busy = false;
+        if (folder.Length > 0) Changed?.Invoke();
+        Later();
+    }
+
+    protected override Control Build()
+    {
+        if (!asked) { asked = true; _ = Load(""); }
+        var folder = state?.Str("folder");
+        var choose = new SecondaryButton("Choose…", action: async () =>
+        {
+            var chosen = await Dighouse.App.Window.StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Choose the folder of your 5 p laser files" });
+            if (chosen.FirstOrDefault()?.TryGetLocalPath() is { } path) await Load(path);
+        });
+        var right = new List<Control?> { busy ? new DigIndicator() : null, choose };
+        if (folder is not null) right.Add(new SecondaryButton("Forget", action: () => _ = Load("-")).Tip("Dighouse stops using the files. They stay where they are."));
+        string summary;
+        var bad = false;
+        if (problem is not null) (summary, bad) = (problem, true);
+        else if (state is null) summary = "Looking…";
+        else if (folder is null) summary = "No folder chosen. Without one, Dighouse downloads the open 0.5 p sheets.";
+        else if (state.Bool("folder_missing") == true) (summary, bad) = ("The folder is not there any more", true);
+        else
+        {
+            var files = (int)(state["files"]?.GetValue<double>() ?? 0);
+            var sheets = (int)(state["sheets"]?.GetValue<double>() ?? 0);
+            var skipped = (int)(state["skipped"]?.GetValue<double>() ?? 0);
+            summary = $"{files} file{(files == 1 ? "" : "s")} on {sheets} sheet{(sheets == 1 ? "" : "s")}" + (skipped > 0 ? $" · {skipped} could not be read" : "");
+        }
+        var words = Ui.V(2, Ui.Text("5 p laser files", 13.5, Ui.Medium),
+            Ui.Text(folder is null ? "No folder chosen" : Paths.Short(folder), 12.5, color: Theme.Dim, wrap: true),
+            Ui.Text(summary, 12.5, color: bad ? Theme.Amber : Theme.Faint, wrap: true)).Fill();
+        return Ui.V(10, SettingsPage.GroupTitle("Finnish lidar"),
+            Pieces.Panel(Ui.H(12, words, Ui.H(8, right.ToArray())).Margin(14, 10)),
+            Ui.Text("MML's 5 points per square metre files you have bought. Dighouse uses them wherever a project overlaps them, and downloads the open 0.5 p for the rest.",
+                12.5, color: Theme.Faint, wrap: true));
     }
 }

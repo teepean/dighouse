@@ -309,8 +309,10 @@ public sealed class DataSettings : View
             new StorageSettings(),
             SettingsPage.GroupTitle("Privacy", SettingsPage.StatusWord(true, "Locations never leave this computer")), privacy,
             SettingsPage.GroupTitle("Free keys", Ui.Text("Two open data services ask for one", 12.5, color: Theme.Faint)), OpenDataKeys.Make(),
-            Ui.Text("Each key is checked with its own service when you save it, and sent nowhere else. Finland and Sweden also give their lidar to a free account. Dighouse does not read those two yet.",
-                12.5, color: Theme.Faint, wrap: true));
+            // Linux: Finland's open lidar is read (from the Kapsi mirror, no account), and its 5 p files from a folder.
+            Ui.Text("Each key is checked with its own service when you save it, and sent nowhere else. Sweden also gives its lidar to a free account. Dighouse does not read it yet.",
+                12.5, color: Theme.Faint, wrap: true),
+            new FinnishLidarSettings());
     }
 }
 
