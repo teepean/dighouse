@@ -29,8 +29,11 @@ public sealed class Setup : Observable
     static string Venv => System.IO.Path.Combine(Paths.Support, "tools-env");
     /// For tests: DIGHOUSE_TOOLS names a tool server that is already prepared, so nothing is prepared again.
     static string? Given => Environment.GetEnvironmentVariable("DIGHOUSE_TOOLS") is { Length: > 0 } given && File.Exists(given) ? given : null;
-    public string ToolsBinary => Given ?? System.IO.Path.Combine(Venv, "Scripts", "dighouse-tools.exe");
-    static string Python => System.IO.Path.Combine(Venv, "Scripts", "python.exe");
+    public string ToolsBinary => Given ?? VenvProgram("dighouse-tools");
+    static string Python => VenvProgram("python");
+    /// A program in the tools' environment: Scripts\name.exe on Windows, bin/name elsewhere (as uv makes them).
+    static string VenvProgram(string name) => OperatingSystem.IsWindows()
+        ? System.IO.Path.Combine(Venv, "Scripts", name + ".exe") : System.IO.Path.Combine(Venv, "bin", name);
     static string Marker => System.IO.Path.Combine(Paths.Support, "tools-source.txt");
 
     /// What the prepared tools were built from: where they live and the exact list of parts they need.
@@ -80,8 +83,8 @@ public sealed class Setup : Observable
         var found = FullPath();
         Path = found;
         // A downloaded Dighouse carries its own uv, so nothing has to be installed first.
-        Uv = Shell.Existing([System.IO.Path.Combine(AppContext.BaseDirectory, "bin", "uv.exe"), Shell.OnPath("uv", found), InstalledUv,
-                             System.IO.Path.Combine(home, ".local", "bin", "uv.exe"), System.IO.Path.Combine(home, ".cargo", "bin", "uv.exe")]);
+        Uv = Shell.Existing([System.IO.Path.Combine(AppContext.BaseDirectory, "bin", Exe("uv")), Shell.OnPath("uv", found), InstalledUv,
+                             System.IO.Path.Combine(home, ".local", "bin", Exe("uv")), System.IO.Path.Combine(home, ".cargo", "bin", Exe("uv"))]);
         if (Environment.GetEnvironmentVariable("DIGHOUSE_ENGINE") is { Length: > 0 } standIn)
         {
             // A stand-in engine for tests (scripts/fake_engine.py), named as a whole command.
@@ -94,7 +97,7 @@ public sealed class Setup : Observable
             // The newest wins, because providers refuse their newer models to an older engine.
             // For checks: DIGHOUSE_OWN_ENGINE=1 looks only in Dighouse's own folder, as on a PC that has no Codex.
             var own = Environment.GetEnvironmentVariable("DIGHOUSE_OWN_ENGINE") == "1";
-            var copies = (own ? [InstalledEngine] : new[] { Shell.OnPath("codex", found), System.IO.Path.Combine(home, ".local", "bin", "codex.exe"), await CodexApp(), InstalledEngine })
+            var copies = (own ? [InstalledEngine] : new[] { Shell.OnPath("codex", found), System.IO.Path.Combine(home, ".local", "bin", Exe("codex")), await CodexApp(), InstalledEngine })
                 .Where(c => !string.IsNullOrEmpty(c) && File.Exists(c)).Select(c => c!).Distinct(StringComparer.OrdinalIgnoreCase);
             (string path, string version)? best = null;
             foreach (var copy in copies)
@@ -106,7 +109,7 @@ public sealed class Setup : Observable
             CodexVersion = best?.version ?? "";
         }
         Claude = ConfiguredClaude ?? Shell.Existing([Shell.OnPath("claude", found),
-                                 System.IO.Path.Combine(home, ".local", "bin", "claude.exe"),
+                                 System.IO.Path.Combine(home, ".local", "bin", Exe("claude")),
                                  System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "claude.cmd")]);
         ClaudeVersion = Claude is null ? "" : (await ClaudeCode.Run(Claude, ["--version"], found)).output.Trim();
         FindTools();
@@ -177,6 +180,12 @@ public sealed class Setup : Observable
     /// Download OpenAI's Codex engine from its GitHub releases into Dighouse's own folder, for a PC that has none.
     public async Task InstallEngine()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            // Its releases for Linux come as other archives; until Dighouse reads them, the person installs Codex.
+            EngineProblem = "Dighouse cannot install Codex on Linux yet. Install it yourself (npm i -g @openai/codex), then check again.";
+            return;
+        }
         EngineBusy = true;
         EngineProblem = null;
         EngineProgress = 0;
@@ -201,13 +210,21 @@ public sealed class Setup : Observable
     }
 
     /// Where Dighouse puts uv, which prepares the tools, when the PC has none.
-    public static string InstalledUv => System.IO.Path.Combine(Paths.Support, "bin", "uv.exe");
+    public static string InstalledUv => System.IO.Path.Combine(Paths.Support, "bin", Exe("uv"));
+
+    /// A program's file name: with .exe on Windows, as it is elsewhere.
+    static string Exe(string name) => OperatingSystem.IsWindows() ? name + ".exe" : name;
     public bool UvBusy { get => uvBusy; private set => Set(ref uvBusy, value); }
     public string? UvProblem { get => uvProblem; private set => Set(ref uvProblem, value); }
 
     /// Download uv from its GitHub releases into Dighouse's own folder.
     public async Task InstallUv()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            UvProblem = "Dighouse cannot install uv on Linux yet. Install it with your package manager or from https://docs.astral.sh/uv/, then check again.";
+            return;
+        }
         UvBusy = true;
         UvProblem = null;
         var asset = $"uv-{Arch}-pc-windows-msvc.zip";
@@ -276,6 +293,7 @@ public sealed class Setup : Observable
     {
         get
         {
+            if (!OperatingSystem.IsWindows()) return false;   // a question for Windows only; on Linux the tools run natively
             try { return IsWow64Process2(System.Diagnostics.Process.GetCurrentProcess().Handle, out _, out var native) && native == 0xAA64; }
             catch (EntryPointNotFoundException) { return false; }
         }

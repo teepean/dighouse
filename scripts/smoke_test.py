@@ -35,6 +35,9 @@ def step(name, fn):
 def main() -> None:
     start = time.time()
     folder = Path(tempfile.mkdtemp(prefix="dighouse-smoke-"))
+    # On Linux the temporary folder is in /tmp, whose projects Dighouse moves to the projects folder: the smoke test's
+    # project stays in its own folder instead of the person's ~/Dighouse.
+    os.environ.setdefault("DIGHOUSE_PROJECTS_HOME", str(folder))
     # Windows keeps projects out of its Temp folder and would put this one with the person's own. It stays here.
     os.environ["DIGHOUSE_PROJECTS_HOME"] = str(folder)
     root = step("start a blind test", lambda: answers.start(folder, "cahokia")["project"])

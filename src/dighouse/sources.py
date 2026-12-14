@@ -97,7 +97,7 @@ def find_data(bbox: list[float]) -> list[dict]:
     found = []
     errors = []
     from . import national
-    for finder in (_find_opentopography, _find_usgs, national.find):
+    for finder in (_find_opentopography, _find_usgs, _find_finland, national.find):
         try:
             found += finder(bbox)
         except Exception as exc:  # one source being down should not hide the other
@@ -185,6 +185,46 @@ def _find_usgs(bbox: list[float]) -> list[dict]:
     return out
 
 
+FI_CITATION = "Contains data from the National Land Survey of Finland (MML), CC BY 4.0, via the Kapsi mirror."
+
+
+def _find_finland(bbox: list[float]) -> list[dict]:
+    """The National Land Survey of Finland's laser points over a box: the newest flight of each sheet, then each earlier
+    year where a sheet was flown more than once. Read from an index of the Kapsi mirror, which needs no account."""
+    from . import finland, national
+    out = []
+    box = project_bbox(bbox, finland.EPSG)
+    own = finland.own_overlapping(*box)
+    if own:
+        share = finland.covered_share([f["box"] for f in own], *box)
+        years = sorted({f["year"] for f in own if f["year"]})
+        out.append({
+            "id": "fi:own-5p", "source": "MML, your own files",
+            "title": "Your own 5 p laser files (Finland)", "covered_share": round(share, 3),
+            "collected": (str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}") if years else "",
+            "citation": FI_CITATION,
+            "about": (f"{len(own)} of the laser files in your folder ({finland.own_folder()}) cover {share:.0%} of the box, "
+                      "at about 5 points per square metre. The rest of the box is filled with the open 0.5 p sheets, "
+                      "downloaded. Use this first: features under 3 m show only in the 5 p."),
+        })
+    if not national._overlaps(bbox, finland.OUTLINE):
+        return out
+    for c in finland.laser_choices(*project_bbox(bbox, finland.EPSG)):
+        years = f"{c['years'][0]}" if len(c["years"]) == 1 else f"{c['years'][0]} to {c['years'][-1]}"
+        newest = c["id"] == "fi:mml-laser"
+        out.append({
+            "id": c["id"], "source": "MML (National Land Survey of Finland)",
+            "title": "MML laser points, " + ("the newest flight of each sheet" if newest else f"the {years} flight") + " (Finland)",
+            "collected": years, "covered_share": c["covered_share"], "landing_page": "https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/laser-scanning-data",
+            "citation": FI_CITATION,
+            "about": (f"Raw lidar points in 3 km sheets, flown {years} ({', '.join(p.split('/')[1] for p in c['projects'])}); "
+                      f"{c['covered_share']:.0%} of the box is covered. The open data are thinned to about 0.5 points per "
+                      "square metre, so features under about 3 m are not resolved; MML sells 5 points per square metre. "
+                      + ("" if newest else "An earlier flight: useful to compare flights, and some older ones are denser.")),
+        })
+    return out
+
+
 # --------------------------------------------------------------- fetching data
 
 
@@ -217,14 +257,18 @@ def fetch_points(dataset: str, bbox: list[float], spacing: float = 0.35) -> tupl
     the benchmark, a second project on the same place) takes seconds instead of minutes.
     """
     kind, _, name = dataset.partition(":")
-    if kind not in ("usgs", "ot"):
+    if kind not in ("usgs", "ot", "fi"):
         raise ValueError(f"Unknown dataset id {dataset!r}. Use an id returned by find_data.")
+    if dataset == "fi:own-5p":  # the person's own files: read each time, since the folder may have changed
+        return _fetch_finland(dataset, bbox)
     kept = kept_points(dataset, bbox, spacing)
     about = kept.with_suffix(".json")
     if kept.exists() and about.exists():
         os.utime(kept)  # the cache keeps what was used last
         return Points.load(kept), json.loads(about.read_text(encoding="utf-8"))
-    if kind == "usgs":
+    if kind == "fi":
+        pts, info = _fetch_finland(dataset, bbox)
+    elif kind == "usgs":
         pts, info = _fetch_ept(f"https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{name}/ept.json", bbox, spacing)
     else:
         pts, info = _fetch_opentopography(name, bbox)
@@ -305,6 +349,76 @@ def _fetch_opentopography(name: str, bbox: list[float]) -> tuple[Points, dict]:
     progress(0, len(urls))
     parts = [_counted(lambda u: _read_las(_download(u), (x0, y0, x1, y1)), len(urls))(u) for u in urls]
     return _join(parts, epsg), {"files": [u.rsplit("/", 1)[-1] for u in urls]}
+
+
+def _fetch_finland(dataset: str, bbox: list[float]) -> tuple[Points, dict]:
+    """MML's laser sheets over a box, from the Kapsi mirror, cut to the box. They are in EPSG 3067 with ground classed 2.
+    Every flight of a sheet is read: the newest gives the points, older ones fill only where it has none."""
+    from . import finland
+    box = project_bbox(bbox, finland.EPSG)
+    if dataset == "fi:own-5p":
+        return _fetch_own_finland(box)
+    files = finland.laser_files(dataset, *box)
+    if not files:
+        raise ValueError("MML has no laser sheet over this box in Dighouse's index. Check find_data for what covers it.")
+    progress(0, len(files))
+
+    def read(f):
+        chunks = _read_las(_download(f["url"]), box)
+        return (f["year"], *(np.concatenate([c[i] for c in chunks]) if chunks else np.empty(0) for i in range(4)))
+
+    with ThreadPoolExecutor(2) as pool:  # Kapsi is a volunteer mirror: two downloads at a time
+        parts = list(pool.map(_counted(read, len(files)), files))
+    x, y, z, cls = finland.merge_flights([p for p in parts if len(p[1])])
+    used = sorted({p[0] for p in parts if len(p[1])})
+    years = used or sorted({f["year"] for f in files})
+    return Points(x, y, z.astype(np.float32), cls.astype(np.uint8), finland.EPSG), {
+        "files": [f["url"].rsplit("/", 1)[-1] for f in files], "citation": FI_CITATION,
+        "collected": str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}"}
+
+
+def _fetch_own_finland(box: tuple[float, float, float, float]) -> tuple[Points, dict]:
+    """The person's own 5 p files over a box (EPSG 3067), and the open 0.5 p sheets where they do not reach. The 5 p
+    points win wherever they have any (they are given a year no flight has)."""
+    from . import finland
+    own = finland.own_overlapping(*box)
+    if not own:
+        raise ValueError("None of the laser files in your folder covers this box. Check find_data for what does.")
+    progress(0, len(own))
+
+    def read(path, year):
+        chunks = _read_las(path, box)
+        return (year, *(np.concatenate([c[i] for c in chunks]) if chunks else np.empty(0) for i in range(4)))
+
+    parts = [_counted(lambda f: read(Path(f["file"]), 9999), len(own))(f) for f in own]
+    # Where the 5 p points are, not the boxes in their headers: a file clipped to a flight block has a box wider than
+    # its points. The open 0.5 p is fetched when 5 m cells of the box are left without any.
+    covered = _points_cover(parts, box)
+    half = finland.laser_files("fi:mml-laser", *box) if covered < 0.99 else []
+    if half:
+        progress(0, len(half))
+        with ThreadPoolExecutor(2) as pool:  # Kapsi is a volunteer mirror: two downloads at a time
+            parts += list(pool.map(_counted(lambda f: read(_download(f["url"]), f["year"]), len(half)), half))
+    x, y, z, cls = finland.merge_flights([p for p in parts if len(p[1])])
+    years = sorted({f["year"] for f in own if f["year"]} | {f["year"] for f in half})
+    return Points(x, y, z.astype(np.float32), cls.astype(np.uint8), finland.EPSG), {
+        "files": [Path(f["file"]).name for f in own] + [f["url"].rsplit("/", 1)[-1] for f in half],
+        "densities": {"5p": [Path(f["file"]).name for f in own], "0.5p": [f["url"].rsplit("/", 1)[-1] for f in half]},
+        "covered_by_own": round(covered, 3), "citation": FI_CITATION,
+        "collected": "" if not years else str(years[0]) if len(years) == 1 else f"{years[0]} to {years[-1]}"}
+
+
+def _points_cover(parts: list[tuple], box: tuple[float, float, float, float], cell: float = 5.0) -> float:
+    """The share of a box's cells (`cell` metres) that hold at least one of the points."""
+    x0, y0, x1, y1 = box
+    nx, ny = max(1, int(np.ceil((x1 - x0) / cell))), max(1, int(np.ceil((y1 - y0) / cell)))
+    seen = np.zeros((ny, nx), bool)
+    for p in parts:
+        if len(p[1]):
+            ix = np.clip(((p[1] - x0) / cell).astype(np.int64), 0, nx - 1)
+            iy = np.clip(((p[2] - y0) / cell).astype(np.int64), 0, ny - 1)
+            seen[iy, ix] = True
+    return float(seen.mean())
 
 
 def _read_las(path: Path, box: tuple[float, float, float, float]):

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/chrissotraidis/dighouse/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/chrissotraidis/dighouse?label=release&color=8B5E3C"></a>
   <img alt="macOS 14 or later on Apple silicon" src="https://img.shields.io/badge/macOS%2014%2B-Apple%20silicon-0A84FF?logo=apple">
-  <img alt="68 tools over the Model Context Protocol" src="https://img.shields.io/badge/MCP-68%20tools-8B5E3C">
+  <img alt="70 tools over the Model Context Protocol" src="https://img.shields.io/badge/MCP-70%20tools-8B5E3C">
   <img alt="Free to use" src="https://img.shields.io/badge/price-free-30D158">
   <img alt="Site locations stay on your computer" src="https://img.shields.io/badge/site%20locations-stay%20on%20your%20computer-30D158">
   <img alt="No analytics" src="https://img.shields.io/badge/analytics-none-30D158">
@@ -159,10 +159,10 @@ These live in the tools, so they hold whichever model is running.
 - **It does not confirm sites.** A find is a reason to look. Confirming one takes an archaeologist, and often fieldwork.
 - **It misses things.** In the blind tests it found large earthworks reliably and missed many small, low mounds: 24 of 53 burial mounds at Borre, and 6 of the 11 megaliths in Navarre's 2 m model. A vision model's eye is the weak point of any search, and the checks exist because a model marks shapes that are not there.
 - **Under water it is a pilot.** It reads NOAA's sonar surveys of US waters only. A wreck lying flat, buried in sediment, among rocks, or in a gap between survey lines will not show.
-- **It cannot read everything published.** Many papers are behind paywalls, and official site registers in most countries are closed, so "no match in the sources read" often means little was readable. Dighouse reads the open registers of Denmark, Norway, Navarre and England's scheduled monuments. Every record names what it was checked against, and when, and each project says at the top whether its area has a register to check against.
+- **It cannot read everything published.** Many papers are behind paywalls, and official site registers in most countries are closed, so "no match in the sources read" often means little was readable. Dighouse reads the open registers of Denmark, Norway, Finland, Navarre and England's scheduled monuments. Every record names what it was checked against, and when, and each project says at the top whether its area has a register to check against.
 - **It sees shapes in the ground.** Lidar cannot show buried deposits, pottery scatters, or a feature's date or culture.
 - **Open services go down and rate-limit.** The tools then say "could not check" and never guess.
-- **It needs an Apple silicon Mac or a Windows PC, and a ChatGPT plan with Codex, or an OpenAI API key.** With a Claude plan alone, the search runs from Claude Code and the app is where you decide the finds. There is no Linux or iPad version. The tools also run on their own in any harness that speaks the Model Context Protocol.
+- **It needs an Apple silicon Mac or a Windows PC, and a ChatGPT plan with Codex, or an OpenAI API key.** With a Claude plan alone, the search runs from Claude Code and the app is where you decide the finds. There is no Linux app or iPad version; on Linux the tools run in Claude Code ([docs/LINUX.md](docs/LINUX.md)). The tools also run on their own in any harness that speaks the Model Context Protocol.
 
 ## Responsible use
 
@@ -255,7 +255,7 @@ No. Download the app from the release page and open it. A GitHub account is only
 <details>
 <summary><b>Will it run on Windows, Linux, an Intel Mac or an iPad?</b></summary>
 
-**Windows: yes.** Since 2 December 2026 the release has a Windows app, `DighouseApp-win-Setup.exe`, for 64-bit Windows 10 and 11. It is not signed yet, so Windows asks before opening it. [docs/PARITY.md](docs/PARITY.md) says what has been checked on Windows, feature by feature. There is no Linux, Intel Mac or iPad version. The archaeology tools are plain Python and also run without the app, in Codex ([for developers](#for-developers)).
+**Windows: yes.** Since 2 December 2026 the release has a Windows app, `DighouseApp-win-Setup.exe`, for 64-bit Windows 10 and 11. It is not signed yet, so Windows asks before opening it. [docs/PARITY.md](docs/PARITY.md) says what has been checked on Windows, feature by feature. There is no Linux app, Intel Mac or iPad version. On Linux the archaeology tools run in Claude Code, set up with one script: [docs/LINUX.md](docs/LINUX.md). They are plain Python and also run without the app, in Codex ([for developers](#for-developers)).
 </details>
 
 <details>
@@ -315,7 +315,7 @@ Yes. A project is a folder of plain Markdown records with pictures, so it can be
 <details>
 <summary><b>Was Dighouse built with AI?</b></summary>
 
-Yes. Dighouse was built with substantial AI assistance for code, tests, documentation and debugging. There is no audited share of AI-written code. The [loop logs](docs/loops/README.md) state what was checked and how.
+Yes. Dighouse was built with substantial AI assistance for code, tests, documentation and debugging. There is no audited share of AI-written code. The [loop logs](docs/loops/README.md) state what was checked and how. The Linux setup and Finland support ([docs/LINUX.md](docs/LINUX.md)) were written with Claude Code, an AI coding assistant, and reviewed and tested by teepean.
 </details>
 
 <details>
@@ -364,6 +364,7 @@ Everything Dighouse reads is public. Only Denmark's ground model needs a free to
 | [ARSO](https://gis.arso.gov.si/evode/profile.aspx?id=atlas_voda_Lidar@Arso) | Slovenia's 1 m ground model |
 | [Toitū Te Whenua LINZ](https://registry.opendata.aws/nz-elevation/) | New Zealand's 1 m ground model, where it has been flown |
 | [Dataforsyningen](https://datavejviser.dk/katalog/klimadatastyrelsen/67d4b860-66cb-46c2-a7db-1bd21c5a2093) | Denmark's 0.4 m ground model, an option for anyone who pastes a free Dataforsyningen token in Settings |
+| [National Land Survey of Finland](https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/laser-scanning-data), through the [Kapsi mirror](https://kartat.kapsi.fi) | Finland's raw lidar points (about 0.5 points per m²) and its 2 m ground model |
 | [Natural Resources Canada](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b) | Canada's 1 m ground model (HRDEM), mostly from lidar, where it has been flown |
 | [VIRTUAL SHIZUOKA](https://github.com/aigidjp/opendata_virtualshizuoka) | Shizuoka Prefecture's 0.5 m ground model, Japan |
 | [INFOMAR](https://www.infomar.ie) | Sonar surveys of the seabed around Ireland, as an about 4 m depth model |
@@ -374,6 +375,7 @@ Everything Dighouse reads is public. Only Denmark's ground model needs a free to
 | [IGN Géoplateforme](https://geoservices.ign.fr) | The État-major map (1820 to 1866) and aerial photographs of 1950 to 1965 under a find in France |
 | [Fund og Fortidsminder](https://www.kulturarv.dk/fundogfortidsminder/) | Denmark's national register of ancient monuments, for checking a find |
 | [IDENA heritage layer](https://idena.navarra.es) | Navarre's register of protected archaeological sites, for checking a find |
+| [Museovirasto](https://www.museovirasto.fi) | Finland's register of ancient monuments (Muinaisjäännösrekisteri), for checking a find and for answer keys |
 | [Norway's heritage register](https://kulturminnesok.no) | Riksantikvaren's Askeladden, through Geonorge and api.ra.no: every recorded monument except those kept back as sensitive, for checking a find and for answer keys |
 | [National Heritage List for England](https://historicengland.org.uk/listing/the-list/) | Scheduled monuments as mapped areas, for checking a find and for answer keys; designated monuments only |
 | [OpenStreetMap](https://www.openstreetmap.org/) | Mapped sites through [QLever](https://qlever.dev/); roads and buildings near a find through Overpass, or OpenStreetMap's own map service when Overpass is down |
@@ -385,7 +387,7 @@ Everything Dighouse reads is public. Only Denmark's ground model needs a free to
 
 </details>
 
-Historic aerial photographs, declassified CORONA imagery, and the lidar of Finland and Sweden need an account or a key (Sweden's 1 m model has been free since February 2025, with a free account), so the tools do not read them yet. Spain beyond Navarre and the Basque Country, Poland and Luxembourg were tried and are not read yet. The Open data tab in the app says why for each.
+Historic aerial photographs, declassified CORONA imagery, and Sweden's lidar need an account or a key (Sweden's 1 m model has been free since February 2025, with a free account), so the tools do not read them yet. Finland's open lidar needs neither, through the Kapsi mirror. Spain beyond Navarre and the Basque Country, Poland and Luxembourg were tried and are not read yet. The Open data tab in the app says why for each.
 
 ## For developers
 

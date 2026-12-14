@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Dighouse.Linux/Dighouse.Linux.csproj" />
+  <Project Path="Dighouse.Linux.Tests/Dighouse.Linux.Tests.csproj" />
+  <Project Path="../windows/Dighouse.Core/Dighouse.Core.csproj" />
+</Solution>

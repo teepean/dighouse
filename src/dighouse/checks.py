@@ -92,7 +92,10 @@ out tags 200;"""
         except httpx.HTTPError:
             continue
         if r.status_code == 200:
-            return r.json().get("elements", [])
+            try:
+                return r.json().get("elements", [])
+            except ValueError:  # a broken server can answer 200 with an error page: it is down, try the next
+                continue
     # Both are down. Do not make the next ten minutes of checks wait for them again.
     _overpass_back = time.monotonic() + 600
     return None

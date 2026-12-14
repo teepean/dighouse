@@ -1,0 +1,259 @@
+{
+ "rajapinta_suojellut:muinaisjaannos_piste": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.006915,
+     62.071279
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Kalliomäki",
+    "tyyppi": "kivirakenteet",
+    "alatyyppi": "rajamerkit",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000013494,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000013494"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.028894,
+     61.944944
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Ristiniittu",
+    "tyyppi": "asuinpaikat",
+    "alatyyppi": "torpat",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000030582,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000030582"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.02048,
+     61.950601
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Grevilä 2",
+    "tyyppi": "kivirakenteet",
+    "alatyyppi": "röykkiöt",
+    "ajoitus": "ajoittamaton",
+    "mjtunnus": 1000053902,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000053902"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     19.99356,
+     61.966205
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Kuntoilureitti",
+    "tyyppi": "hautapaikat",
+    "alatyyppi": "hautaröykkiöt",
+    "ajoitus": "pronssikautinen",
+    "mjtunnus": 853010078,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.853010078"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     19.996045,
+     61.996667
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Vartiovuoren hautausmaa",
+    "tyyppi": "hautapaikat",
+    "alatyyppi": "hautausmaat",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000019563,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000019563"
+   }
+  }
+ ],
+ "rajapinta_suojellut:muinaisjaannos_alue": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       19.995971,
+       61.996859
+      ],
+      [
+       19.996718,
+       61.996292
+      ],
+      [
+       19.996261,
+       61.996148
+      ],
+      [
+       19.994657,
+       61.99641
+      ],
+      [
+       19.994149,
+       61.996588
+      ],
+      [
+       19.994567,
+       61.996654
+      ],
+      [
+       19.995189,
+       61.997415
+      ],
+      [
+       19.995799,
+       61.996979
+      ],
+      [
+       19.995971,
+       61.996859
+      ],
+      [
+       19.995971,
+       61.996859
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Vartiovuoren hautausmaa                                                                             ",
+    "tyyppi": "hautapaikat",
+    "alatyyppi": "hautausmaat",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000019563,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000019563"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       20.003522,
+       62.005445
+      ],
+      [
+       20.003149,
+       62.005535
+      ],
+      [
+       20.002999,
+       62.005561
+      ],
+      [
+       20.002954,
+       62.005561
+      ],
+      [
+       20.002937,
+       62.00555
+      ],
+      [
+       20.002925,
+       62.00554
+      ],
+      [
+       20.002907,
+       62.005478
+      ],
+      [
+       20.003088,
+       62.005438
+      ],
+      [
+       20.003434,
+       62.005362
+      ],
+      [
+       20.003509,
+       62.005379
+      ],
+      [
+       20.003522,
+       62.005445
+      ],
+      [
+       20.003522,
+       62.005445
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Ryssänmäki                                                                                          ",
+    "tyyppi": "kivirakenteet",
+    "alatyyppi": "kiviaidat",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000019569,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000019569"
+   }
+  }
+ ],
+ "rajapinta_suojellut:muu_kulttuuriperintokohde_piste": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.018325,
+     61.943374
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Sarapisto",
+    "tyyppi": "kivirakenteet",
+    "alatyyppi": "kivipöydät",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000015314,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000015314"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.015685,
+     61.956979
+    ]
+   },
+   "properties": {
+    "kohdenimi": "Kappola (Kappo)",
+    "tyyppi": "asuinpaikat",
+    "alatyyppi": "kylänpaikat",
+    "ajoitus": "historiallinen",
+    "mjtunnus": 1000041416,
+    "url": "https://www.kyppi.fi/to.aspx?id=112.1000041416"
+   }
+  }
+ ],
+ "rajapinta_suojellut:muu_kulttuuriperintokohde_alue": []
+}

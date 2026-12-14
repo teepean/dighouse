@@ -37,7 +37,17 @@ function data(s) {
     dots: points(s.dots, (_, i) => ({ index: i, big: s.dots[i][2] })),
     searched: polygons(s.searched.map(box)),
     area: polygons(s.area ? [box(s.area)] : []),
+    // Laser files on this computer (sent by the Linux app over Finland): the open 0.5 p, then the person's 5 p above it.
+    fiHalf: finnish(s.finnish, "half"),
+    fiFive: finnish(s.finnish, "five"),
   };
+}
+
+function finnish(f, which) {
+  const list = f ? f[which] : [];
+  return shapes(list.map(x => ({ type: "Polygon", coordinates: [x.ring] })), (_, i) => ({
+    colour: which === "five" ? f.green : f.blue, sheet: list[i].sheet, density: list[i].density, ppm: list[i].ppm, year: list[i].year, file: list[i].file,
+  }));
 }
 
 /// Lay the app's layers over the map, once for each style.
@@ -57,6 +67,11 @@ function layers() {
                  paint: { "text-color": "#ffffff", "text-halo-color": "rgba(0,0,0,0.75)", "text-halo-width": 3 } });
   map.addLayer({ id: "searched-fill", type: "fill", source: "searched", paint: { "fill-color": "#ffffff", "fill-opacity": 0.25 } });
   map.addLayer({ id: "searched-line", type: "line", source: "searched", paint: { "line-color": "#ffffff", "line-width": 1.5 } });
+  for (const id of ["fi-half", "fi-five"]) {
+    const source = id === "fi-half" ? "fiHalf" : "fiFive";
+    map.addLayer({ id: id + "-fill", type: "fill", source, paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.35 } });
+    map.addLayer({ id: id + "-line", type: "line", source, paint: { "line-color": ["get", "colour"], "line-width": 1 } });
+  }
   map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": c.accent, "fill-opacity": 0.2 } });
   map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": c.accent, "line-width": 2 } });
   map.addLayer({ id: "dots", type: "circle", source: "dots", paint: { "circle-radius": ["case", ["get", "big"], 6, 4.5], "circle-color": "#ffffff", "circle-opacity": 0.92,
@@ -82,6 +97,7 @@ map.on("moveend", () => {
 map.on("click", e => {
   const pad = 6, near = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
   const hit = map.getLayer("surveys") ? map.queryRenderedFeatures(near, { layers: ["surveys", "dots"] }) : [];
+  const sheet = map.getLayer("fi-five-fill") ? map.queryRenderedFeatures(e.point, { layers: ["fi-five-fill", "fi-half-fill"] }) : [];
   if (hit.length > 0) {
     const f = hit[0];
     app.postMessage(JSON.stringify({ kind: f.layer.id === "surveys" ? "survey" : "searched", index: f.properties.index }));
@@ -89,6 +105,11 @@ map.on("click", e => {
   }
   const at = e.lngLat.wrap();
   app.postMessage(JSON.stringify({ kind: "click", lon: at.lng, lat: at.lat }));
+  // A click on a laser file still places the area; the app also says which file it is.
+  if (sheet.length > 0) {
+    const p = sheet[0].properties;
+    app.postMessage(JSON.stringify({ kind: "sheet", sheet: p.sheet, density: p.density, ppm: p.ppm, year: p.year, file: p.file, lon: at.lng, lat: at.lat }));
+  }
 });
 
 for (const layer of ["surveys", "dots"]) {

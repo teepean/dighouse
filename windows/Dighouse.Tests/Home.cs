@@ -26,7 +26,8 @@ public sealed class Home : IDisposable
 
     public string File(string relative, string text)
     {
-        var path = Path.Combine(Folder, relative);
+        // Tests name files the Windows way; on Linux a backslash would be part of the name.
+        var path = Path.Combine(Folder, relative.Replace('\\', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         System.IO.File.WriteAllText(path, text);
         return path;

@@ -36,11 +36,18 @@ BODIES = {
     "Bavaria": ("the Bavarian State Office for Monument Protection (BLfD)", "https://www.blfd.bayern.de"),
     "Saxony": ("the Saxon State Office for Archaeology (LfA)", "https://www.archaeologie.sachsen.de"),
     "North Rhine-Westphalia": ("the regional archaeology service (LVR or LWL)", "https://www.lvr.de"),
+    "Finland": ("the regional responsible museum for archaeology (alueellinen vastuumuseo; in Varsinais-Suomi the Turku "
+                "Museum Centre) or the Finnish Heritage Agency (Museovirasto)", "https://www.museovirasto.fi"),
+    "Åland": ("the Government of Åland's museum bureau (Ålands landskapsregering, museibyrån), which keeps Åland's own "
+              "register of ancient monuments", "https://www.regeringen.ax"),
     "Shizuoka (Japan)": ("the prefectural or municipal board of education's cultural property section", "https://www.pref.shizuoka.jp"),
 }
 
 
 def _country(lon: float, lat: float) -> str:
+    from . import finland
+    if finland.in_aland(lon, lat):
+        return "Åland"
     for d in national.NATIONAL.values():
         if not d.get("seafloor") and national._inside(lon, lat, d["outline"]):
             name = d["country"]

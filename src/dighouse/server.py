@@ -447,6 +447,9 @@ def _fetch(p, dataset: str, bbox: list[float], km2: float, tid: str, resolution_
         terrains[tid] = meta
     p.note(f"Fetched {dataset} as terrain {tid}: {summary}")
     warn = [] if stats["ground_classified"] else ["This dataset has no ground classification; the model uses the lowest return per cell and will include low vegetation."]
+    thin = T.resolution_note(stats.get("ground_points_per_m2"))
+    if thin:
+        warn.append(thin)
     if how.get("seafloor"):
         warn.append("This is the seafloor from sonar surveys, as depth below the chart datum. Gaps between survey lines come back as outside the survey. "
                     "A slice shows the seafloor's profile; a wreck stands above it or sits in a scour pit.")
@@ -509,6 +512,37 @@ def add_points(project: str, file: str) -> dict:
     return {"points": len(points), "on_the_ground": sum("tile" in x for x in points),
             "off_the_ground": [x["name"] for x in points if "tile" not in x], "skipped": skipped,
             "kept": f"private/state/points.json, on this {system.COMPUTER} only"}
+
+
+@tool
+def finnish_laser_folder(folder: str = "") -> dict:
+    """The folder of the person's own MML 5 p laser files (Finland): read it with no folder, choose one by giving its
+    path, or forget it with "-". Any project that overlaps the files uses them (find_data offers fi:own-5p first),
+    with the open 0.5 p sheets for the rest."""
+    from . import finland
+    if folder == "-":
+        finland.set_own_folder(None)
+    elif folder:
+        finland.set_own_folder(folder)
+    listed = finland.own_files()
+    return {"folder": listed["folder"], "folder_missing": listed["folder_missing"], "files": len(listed["files"]),
+            "sheets": len({f["sheet"] for f in listed["files"]}), "skipped": listed["skipped"]}
+
+
+@tool
+def finnish_local_laser() -> dict:
+    """The Finnish laser files on this computer, for a map: "five", the person's own 5 p files, and "half", the open
+    0.5 p sheets already downloaded. Each has its sheet, file, density, year and its extent as a lon/lat ring."""
+    from pyproj import Transformer
+    from . import finland
+    to = Transformer.from_crs(finland.EPSG, 4326, always_xy=True)
+
+    def ring(f):
+        x0, y0, x1, y1 = f["box"]
+        lons, lats = to.transform([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0])
+        return {**f, "ring": [[round(a, 6), round(b, 6)] for a, b in zip(lons, lats)]}
+
+    return {"five": [ring(f) for f in finland.own_files()["files"]], "half": [ring(f) for f in finland.downloaded_files()]}
 
 
 @tool

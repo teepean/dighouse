@@ -9,9 +9,12 @@ public class BasicsTests
         var assets = System.Text.Json.Nodes.JsonNode.Parse("""
             [{"name": "Dighouse-0.3.0.dmg", "browser_download_url": "https://example.org/Dighouse-0.3.0.dmg"},
              {"name": "DighouseApp-0.3.0-full.nupkg", "browser_download_url": "https://example.org/DighouseApp-0.3.0-full.nupkg"},
-             {"name": "DighouseApp-win-Setup.exe", "browser_download_url": "https://example.org/DighouseApp-win-Setup.exe"}]
+             {"name": "DighouseApp-win-Setup.exe", "browser_download_url": "https://example.org/DighouseApp-win-Setup.exe"},
+             {"name": "DighouseApp-linux-x64.AppImage", "browser_download_url": "https://example.org/DighouseApp-linux-x64.AppImage"}]
             """) as System.Text.Json.Nodes.JsonArray;
-        Assert.Equal("https://example.org/DighouseApp-win-Setup.exe", Updates.SetupFile(assets));
+        // Each system is offered its own file: the installer on Windows, the AppImage on Linux.
+        Assert.Equal(OperatingSystem.IsWindows() ? "https://example.org/DighouseApp-win-Setup.exe" : "https://example.org/DighouseApp-linux-x64.AppImage",
+                     Updates.SetupFile(assets));
         Assert.Null(Updates.SetupFile(new System.Text.Json.Nodes.JsonArray(assets![0]!.DeepClone())));
         Assert.Null(Updates.SetupFile(null));
     }
@@ -43,7 +46,7 @@ public class BasicsTests
         var linked = Path.Combine(project, "data", "points.npz");
         // A project's points are a second link to the cache's copy. Where the drive has no links (D: on Chris's PC),
         // the file is copied and the test says less.
-        var links = CreateHardLink(linked, held, IntPtr.Zero);
+        var links = OperatingSystem.IsWindows() ? CreateHardLink(linked, held, IntPtr.Zero) : link(held, linked) == 0;
         if (!links) File.Copy(held, linked);
         var use = DiskUse.Measure([project]);
         Assert.Equal(1000, use.Projects);
@@ -83,4 +86,7 @@ public class BasicsTests
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern bool CreateHardLink(string link, string existing, IntPtr security);
+
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    static extern int link(string existing, string link);
 }

@@ -217,9 +217,28 @@ public sealed class ProjectStore : Observable
             var path = Path.Combine(home, name);
             var record = Path.Combine(path, "PROJECT.md");
             if (removed.Contains(path) || projects.Any(p => p.Path == path) || !File.Exists(record) || !File.Exists(State(path, "project"))
-                || File.GetCreationTimeUtc(record) <= since.UtcDateTime) continue;
+                || Created(record) <= since.UtcDateTime) continue;
             Register(path);
         }
+    }
+
+    /// When a file came to be on this disk. On Linux .NET's creation time is the file's last change, which a copy keeps from
+    /// its source (an unzipped project someone shared), so there the kernel's own birth time is asked for (statx).
+    static DateTime Created(string path)
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            // struct statx is the same on every processor: the mask at 0, the birth time's seconds at 80, nanoseconds at 88.
+            var record = new byte[256];
+            const int AtCurrentFolder = -100, BirthTime = 0x800;
+            try
+            {
+                if (Native.Statx(AtCurrentFolder, path, 0, BirthTime, record) == 0 && (BitConverter.ToUInt32(record, 0) & BirthTime) != 0)
+                    return DateTime.UnixEpoch.AddSeconds(BitConverter.ToInt64(record, 80)).AddTicks(BitConverter.ToUInt32(record, 88) / 100);
+            }
+            catch (Exception e) when (Native.Missing(e)) { }
+        }
+        return File.GetCreationTimeUtc(path);
     }
 
     /// Add a project folder to the list without opening it.

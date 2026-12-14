@@ -1,0 +1,111 @@
+{
+ "id": "fi-paltta",
+ "name": "Paltta cairns",
+ "place": "Salo, Finland",
+ "data": "MML lidar, Finland (open 0.5 points per square metre, or the 2 m model)",
+ "prefix": "fi",
+ "box": [
+  23.13884,
+  60.40376,
+  23.1534,
+  60.411
+ ],
+ "coverage": "register",
+ "published": "Museovirasto's register of ancient monuments (Muinaisjäännösrekisteri): every record in the area. It lists these cairns one by one but gives no sizes. Built 2026-12-13 by scripts/fi_keys.py.",
+ "sources": [
+  {
+   "cite": "Finnish Heritage Agency (Museovirasto), Muinaisjäännösrekisteri, CC BY 4.0",
+   "link": "https://www.kyppi.fi"
+  }
+ ],
+ "features": [
+  {
+   "id": "FI-01",
+   "what": "Palomäki 1 (hautapaikat, hautaröykkiöt; pronssikautinen, rautakautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010042",
+   "kind": "point",
+   "lon": 23.151899,
+   "lat": 60.410103,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-02",
+   "what": "Isomäki (hautapaikat, hautaröykkiöt; pronssikautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010039",
+   "kind": "point",
+   "lon": 23.147563,
+   "lat": 60.409034,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-03",
+   "what": "Palomäki 2 (hautapaikat, hautaröykkiöt; rautakautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010058",
+   "kind": "point",
+   "lon": 23.151209,
+   "lat": 60.409023,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-04",
+   "what": "Koivumäki (hautapaikat, hautaröykkiöt; rautakautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010041",
+   "kind": "point",
+   "lon": 23.150682,
+   "lat": 60.407948,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-05",
+   "what": "Paltta (hautapaikat, hautaröykkiöt; rautakautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.1000020538",
+   "kind": "point",
+   "lon": 23.144916,
+   "lat": 60.406827,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-06",
+   "what": "Ketomäki (hautapaikat, hautaröykkiöt; rautakautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010040",
+   "kind": "point",
+   "lon": 23.148373,
+   "lat": 60.406587,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-07",
+   "what": "Ketohaka NE (hautapaikat, hautaröykkiöt; rautakautinen, pronssikautinen)",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010038",
+   "kind": "point",
+   "lon": 23.141314,
+   "lat": 60.405906,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  },
+  {
+   "id": "FI-08",
+   "what": "Ketohaka (hautapaikat, asuinpaikat, hautaröykkiöt, ei määritelty; pronssikautine",
+   "expect": true,
+   "source": "Muinaisjäännösrekisteri (Museovirasto): https://www.kyppi.fi/to.aspx?id=112.734010025",
+   "kind": "point",
+   "lon": 23.139158,
+   "lat": 60.404639,
+   "size_m": 10,
+   "note": "The register gives no size; 10 m is assumed, usual for this kind here."
+  }
+ ]
+}

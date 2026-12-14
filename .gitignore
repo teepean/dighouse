@@ -11,3 +11,7 @@ app/Resources/AppIcon.iconset/
 windows/**/bin/
 windows/**/obj/
 windows/build/
+
+# The Linux app's build output
+linux/**/bin/
+linux/**/obj/

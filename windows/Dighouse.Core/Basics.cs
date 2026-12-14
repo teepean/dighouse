@@ -18,8 +18,9 @@ public sealed partial class Updates : Observable
 {
     public static readonly Updates Shared = new();
     public const string Repository = "chrissotraidis/dighouse";
-    /// The installer's name on a release: Velopack names it after the pack's id (windows/scripts/package.ps1).
-    public const string SetupName = "DighouseApp-win-Setup.exe";
+    /// The installer's name on a release: Velopack names it after the pack's id (windows/scripts/package.ps1). On Linux,
+    /// the AppImage.
+    public static string SetupName => OperatingSystem.IsWindows() ? "DighouseApp-win-Setup.exe" : "DighouseApp-linux-x64.AppImage";
     (string version, string page, string? file)? newer;
 
     /// The newer version, its release page, and the file for this system on it, when there is one.
@@ -44,9 +45,13 @@ public sealed partial class Updates : Observable
         return false;
     }
 
-    /// Of a release's files, the installer for Windows. A release that has only the Mac's file offers its page alone.
-    public static string? SetupFile(JsonArray? assets) =>
-        assets?.OfType<JsonObject>().FirstOrDefault(a => a.Str("name") is { } name && name.EndsWith("-win-Setup.exe", StringComparison.OrdinalIgnoreCase))?.Str("browser_download_url");
+    /// Of a release's files, the one for this system: the installer on Windows, the AppImage on Linux. A release without
+    /// one offers its page alone.
+    public static string? SetupFile(JsonArray? assets)
+    {
+        var ending = OperatingSystem.IsWindows() ? "-win-Setup.exe" : "-linux-x64.AppImage";
+        return assets?.OfType<JsonObject>().FirstOrDefault(a => a.Str("name") is { } name && name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))?.Str("browser_download_url");
+    }
 
     static readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(10), DefaultRequestHeaders = { { "User-Agent", "Dighouse" }, { "Accept", "application/vnd.github+json" } } };
 
@@ -176,9 +181,10 @@ public sealed class DiskUse
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileInfo info);
 
-    /// A file's identity and its count of links, so a file held twice counts once. Null where Windows will not say.
+    /// A file's identity and its count of links, so a file held twice counts once. Null where the system will not say.
     static (string id, uint links)? Identity(string path)
     {
+        if (!OperatingSystem.IsWindows()) return UnixIdentity(path);
         try
         {
             using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -186,6 +192,19 @@ public sealed class DiskUse
             return ($"{info.Volume}:{info.IndexHigh}:{info.IndexLow}", info.Links);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// Linux: the device and inode, and the count of links, from libc's stat. The record's layout is the kernel's for each
+    /// processor: on x64 the link count is 64 bits after the inode, on ARM64 32 bits after the mode.
+    static (string id, uint links)? UnixIdentity(string path)
+    {
+        var record = new byte[256];
+        try { if (Native.Stat(path, record) != 0) return null; }
+        catch (Exception e) when (Native.Missing(e)) { return null; }
+        var device = BitConverter.ToUInt64(record, 0);
+        var inode = BitConverter.ToUInt64(record, 8);
+        var links = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? BitConverter.ToUInt32(record, 20) : (uint)BitConverter.ToUInt64(record, 16);
+        return ($"{device}:{inode}", links);
     }
 
     static IEnumerable<string> Files(string root)
@@ -331,4 +350,22 @@ public static partial class ProblemReport
             + "~~~\n" + Clean(string.Join("\n", details)) + "\n~~~\n";
         return $"https://github.com/{Updates.Repository}/issues/new?title=&body={Uri.EscapeDataString(body)}";
     }
+}
+
+/// Linux's own C library, for what .NET does not say there: a file's inode and link count (stat) and when it came to be
+/// (statx). An older C library may not have them (stat from glibc 2.33, statx from 2.28): callers fall back. Tests stand
+/// in for them.
+public static class Native
+{
+    public static Func<string, byte[], int> Stat = stat;
+    public static Func<int, string, int, uint, byte[], int> Statx = statx;
+
+    [DllImport("libc", SetLastError = true)]
+    static extern int stat(string path, byte[] record);
+
+    [DllImport("libc", SetLastError = true)]
+    static extern int statx(int folder, string path, int flags, uint mask, byte[] record);
+
+    /// Whether a native call failed only because this system's C library lacks it.
+    public static bool Missing(Exception e) => e is EntryPointNotFoundException or DllNotFoundException;
 }

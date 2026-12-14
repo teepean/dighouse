@@ -24,7 +24,7 @@ public class EngineTests
             var guide = await engine.CallTool("feature_guide", []);
             Assert.Contains("Charcoal hearth", guide);
             await engine.LoadConnections();
-            Assert.Equal(68, engine.ToolCount);
+            Assert.Equal(70, engine.ToolCount);
             Assert.True(engine.ConnectionsRead);
             // A tool's failure comes back as its own sentence.
             var failed = await Assert.ThrowsAsync<EngineError>(() => engine.CallTool("run_status", new JsonObject { ["project"] = Path.Combine(home.Folder, "nothing-here") }));
