@@ -123,7 +123,7 @@ public sealed class Composer : View
     static ChatModel Chat => App.Chat;
     static ProjectStore Store => App.Store;
 
-    TextBox box = new();
+    TextBox box = new() { Text = "" };
     readonly Border top = new(), chips = new(), example = new(), controls = new();
     Border frame = new();
     /// The highlighted row in the command list, and the draft at which Escape closed it.

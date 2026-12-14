@@ -89,4 +89,15 @@ public class PortTests
         foreach (var hook in new[] { "partial class AreaMap", "FinnishLidar.Layer(finnish, finnishOn)", "case \"sheet\"", "FinnishPanel()", "FinnishLidarSettings.Changed -= FinnishChanged" })
             Assert.Contains(hook, map);
     }
+
+    [Fact]
+    public void EveryTextBoxStartsWithText()
+    {
+        // WinUI's TextBox.Text is "" until typed in; Avalonia's is null, and Avalonia will not change that default. The
+        // screens call Text.Trim() and the like, so every text box is made with a Text (Choose another model crashed).
+        var root = Path.GetFullPath(Path.Combine(Views, ".."));
+        foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/obj/") && !f.Contains("/bin/")))
+            foreach (Match m in Regex.Matches(File.ReadAllText(file), @"(new TextBox\b|TextBox \w+ = new\()[^;]*;", RegexOptions.Singleline))
+                Assert.True(m.Value.Contains("Text ="), $"{Path.GetFileName(file)}: {m.Value[..Math.Min(80, m.Value.Length)]}");
+    }
 }

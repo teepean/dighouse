@@ -82,6 +82,7 @@ public static class Pieces
     {
         var box = new TextBox
         {
+            Text = "",   // Avalonia's TextBox starts with null; WinUI's, and the screens, expect ""
             PlaceholderText = placeholder, FontSize = size * Theme.Scale, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(9),
             Background = Theme.Ink(0.05), BorderBrush = Theme.Line, BorderThickness = new Thickness(1), Foreground = Theme.Text,
         };

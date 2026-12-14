@@ -171,4 +171,21 @@ public class UiTests
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
     }
+
+    [AvaloniaFact]
+    public void AFieldStartsEmptyAsOnWindows()
+    {
+        // WinUI's TextBox.Text is "" until typed in; Avalonia's is null. The ported screens call Text.Trim() and the like.
+        Assert.Equal("", Pieces.Field("Search", 13).Text);
+    }
+
+    [AvaloniaFact]
+    public void TheModelListOpens()
+    {
+        // Choose another model ended the app: its search box's Text was null.
+        var models = Enumerable.Range(0, 14).Select(i => new ModelInfo($"m{i}", $"Model {i}", true, false, false, [], null)).ToList();
+        var list = ModelPicker.List(models, "m1", _ => { });
+        new Window { Content = list }.Show();
+        Dispatcher.UIThread.RunJobs();
+    }
 }

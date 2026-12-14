@@ -502,7 +502,7 @@ public sealed class ClaudeLogin(bool welcome = false) : View
         if (h.Ready && h.UsageLeft is { } left) parts.Add(Ui.Text($"{left}% of your Claude usage window is left.", 12.5).Margin(14));
         if (h.SigningIn)
         {
-            var code = new TextBox { PlaceholderText = welcome ? "Paste code from browser if prompted" : "Paste code from browser" };
+            var code = new TextBox { Text = "", PlaceholderText = welcome ? "Paste code from browser if prompted" : "Paste code from browser" };
             parts.Add(Ui.V(6, Ui.Text(h.SignInUrl is null ? "Finish signing in in your browser. If Anthropic shows a code, paste it below."
                 : "Finish signing in in your browser, then paste the code Anthropic shows below.", 13, wrap: true), code,
                 Ui.H(6, new SecondaryButton("Submit", action: () => { h.SubmitCode((code.Text ?? "")); code.Text = ""; }),

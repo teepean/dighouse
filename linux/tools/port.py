@@ -26,6 +26,7 @@ using Avalonia.Threading;
 """
 
 RULES = [
+    (r"\bTextBox (\w+) = new\(\);", r'TextBox \1 = new() { Text = "" };'),   # Avalonia starts Text at null, WinUI at ""
     (r"\"Cascadia Mono, Consolas\"", "\"Cascadia Mono, DejaVu Sans Mono, monospace\""),   # Linux has neither
     (r"Microsoft\.UI\.Xaml\.Media\.Imaging\.BitmapImage\(new Uri\(\"ms-appx:///Assets/AppIcon\.png\"\)\)",
      'Avalonia.Media.Imaging.Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Dighouse/Assets/AppIcon.png")))'),
